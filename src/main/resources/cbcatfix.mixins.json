@@ -6,6 +6,11 @@
   "refmap": "cbcatfix.refmap.json",
   "mixins": [
     "ControlPitchContraptionMixin",
+    "CannonMountOrientationMixin",
+    "TwinAutocannonConnectivityMixin",
+    "HeavyMunitionAssemblyRecipeMixin",
+    "HeavyMunitionUnfuzingRecipeMixin",
+    "HeavyMunitionTracerRemovalRecipeMixin",
     "PartialBlockDamageManagerMixin",
     "ExplosionPropertiesComponentMixin",
     "ShellExplosionRedirectMixin",
@@ -54,6 +59,7 @@
     "RocketDetonationGuardMixin"
   ],
   "client": [
+    "HeavyAutocannonProjectileRendererMixin",
     "MediumRocketPodBreechInstanceMixin",
     "MediumRocketPodBreechRendererMixin",
     "CBCATJEIMixin",

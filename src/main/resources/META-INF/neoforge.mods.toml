@@ -46,7 +46,7 @@ This mod injects the missing bridge method via Mixin.
     modId = "createbigcannons"
     type = "required"
     versionRange = "[5.11.7,6.0)"
-    ordering = "BEFORE"
+    ordering = "AFTER"
     side = "BOTH"
 
 [[dependencies.cbcatfix]]
