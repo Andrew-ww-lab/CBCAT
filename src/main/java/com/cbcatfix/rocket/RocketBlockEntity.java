@@ -27,6 +27,7 @@ public class RocketBlockEntity extends FuzedBlockEntity {
     private final List<ItemStack> rockets = new ArrayList<>();
     private final List<ItemStack> rocketsView = Collections.unmodifiableList(rockets);
     private int selectedRocket = -1;
+    private boolean removedLegacyPayload;
     private net.minecraft.world.phys.AABB renderBounds;
     private boolean splitFailed;
 
@@ -180,6 +181,11 @@ public class RocketBlockEntity extends FuzedBlockEntity {
 
     @Override
     public void tick() {
+        if (removedLegacyPayload && this.rockets.isEmpty() && level != null && !level.isClientSide()) {
+            RocketFootprint.remove(level, worldPosition, getBlockState().getValue(RocketBlock.FACING), RocketBlock.tier(getBlockState()));
+            level.removeBlock(worldPosition, false);
+            return;
+        }
         if (this.normalizeLegacyVerticalState()) {
             return;
         }
@@ -212,7 +218,9 @@ public class RocketBlockEntity extends FuzedBlockEntity {
         this.selectedRocket = -1;
         super.loadAdditional(tag, registries);
         ListTag list = tag.getList(ROCKETS_TAG, CompoundTag.TAG_COMPOUND);
+        removedLegacyPayload = false;
         for (int index = 0; index < list.size(); index++) {
+            removedLegacyPayload |= RemovedApRockets.removed(net.minecraft.resources.ResourceLocation.tryParse(list.getCompound(index).getString("id")));
             ItemStack stack = ItemStack.parseOptional(registries, list.getCompound(index));
             if (!stack.isEmpty()) {
                 this.rockets.add(stack.copyWithCount(1));

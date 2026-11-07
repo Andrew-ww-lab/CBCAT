@@ -25,15 +25,16 @@ public final class RadarSeekerCompat {
     private RadarSeekerCompat() {}
 
     public static void register() {
-        registerType(com.dsvv.cbcat.registry.EntityRegister.AP_ROCKET.get());
         registerType(com.dsvv.cbcat.registry.EntityRegister.FLAK_ROCKET.get());
         registerType(com.dsvv.cbcat.registry.EntityRegister.HE_ROCKET.get());
         registerType(com.dsvv.cbcat.registry.EntityRegister.HEI_ROCKET.get());
-        registerType(com.dsvv.cbcat.registry.EntityRegister.MEDIUM_AP_ROCKET.get());
         registerType(com.dsvv.cbcat.registry.EntityRegister.MEDIUM_HE_ROCKET.get());
         registerType(com.dsvv.cbcat.registry.EntityRegister.MEDIUM_HEF_ROCKET.get());
         registerType(com.dsvv.cbcat.registry.EntityRegister.MEDIUM_HEAT_ROCKET.get());
-        registerType(com.cbcatfix.munitions.CbcatFixMunitions.BIG_AP_ROCKET_PROJECTILE.get());
+        registerType(com.cbcatfix.munitions.CbcatFixMunitions.SMALL_SMOKE_ROCKET_PROJECTILE.get());
+        registerType(com.cbcatfix.munitions.CbcatFixMunitions.MEDIUM_FLAK_ROCKET_PROJECTILE.get());
+        registerType(com.cbcatfix.munitions.CbcatFixMunitions.BIG_FLAK_ROCKET_PROJECTILE.get());
+        registerType(com.cbcatfix.munitions.CbcatFixMunitions.BIG_CLUSTER_ROCKET_PROJECTILE.get());
         registerType(com.cbcatfix.munitions.CbcatFixMunitions.BIG_HE_ROCKET_PROJECTILE.get());
         registerType(com.cbcatfix.munitions.CbcatFixMunitions.BIG_HEAT_ROCKET_PROJECTILE.get());
         registerType(com.cbcatfix.munitions.CbcatFixMunitions.ROCKET_BLOCK_PROJECTILE.get());

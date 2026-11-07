@@ -40,5 +40,10 @@
         "CbcatFixLightweight": true
       }
     }
-  }
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:false"
+    }
+  ]
 }

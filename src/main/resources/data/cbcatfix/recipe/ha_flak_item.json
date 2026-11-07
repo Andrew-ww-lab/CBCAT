@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B",
+    "C",
+    "I"
+  ],
+  "key": {
+    "B": {
+      "item": "createbigcannons:shot_balls"
+    },
+    "C": {
+      "item": "createbigcannons:packed_guncotton"
+    },
+    "I": {
+      "item": "create:iron_sheet"
+    }
+  },
+  "result": {
+    "id": "cbcatfix:ha_flak_item",
+    "count": 2
+  }
+}

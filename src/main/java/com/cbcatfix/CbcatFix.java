@@ -87,6 +87,9 @@ public class CbcatFix {
         ordered.add(com.cbcatfix.munitions.CbcatFixMunitions.FLAK_SHELL_ITEM.get().getDefaultInstance());
         ordered.add(com.cbcatfix.munitions.CbcatFixMunitions.HEAVY_HE_SHELL_ITEM.get().getDefaultInstance());
         ordered.add(com.cbcatfix.munitions.CbcatFixMunitions.HEAT_SHELL_ITEM.get().getDefaultInstance());
+        ordered.add(com.cbcatfix.munitions.CbcatFixMunitions.HEAVY_FLAK_ITEM.get().getDefaultInstance());
+        ordered.add(com.cbcatfix.munitions.CbcatFixMunitions.HEAVY_FLAK_ITEM.get().getCreativeTabCartridgeItem(false));
+        ordered.add(com.cbcatfix.munitions.CbcatFixMunitions.HEAVY_FLAK_ITEM.get().getCreativeTabCartridgeItem(true));
         ordered.add(com.cbcatfix.munitions.CbcatFixMunitions.SMALL_ROCKET_PROPELLANT.get().getDefaultInstance());
         ordered.add(com.cbcatfix.munitions.CbcatFixMunitions.MEDIUM_ROCKET_PROPELLANT.get().getDefaultInstance());
         ordered.add(com.cbcatfix.munitions.CbcatFixMunitions.LARGE_ROCKET_PROPELLANT.get().getDefaultInstance());
@@ -115,15 +118,16 @@ public class CbcatFix {
 
     private static void addBalancedRocketVariants(java.util.List<net.minecraft.world.item.ItemStack> ordered) {
         java.util.List<RocketCreativePair> rockets = java.util.List.of(
-            new RocketCreativePair(rbasamoyai.createbigcannons.index.CBCItems.AP_AUTOCANNON_ROUND.get(), com.dsvv.cbcat.registry.ItemRegister.AP_ROCKET_ITEM.get(), com.cbcatfix.rocket.RocketBalance.Tier.SMALL),
+            new RocketCreativePair(com.cbcatfix.munitions.CbcatFixMunitions.HEAVY_FLAK_ITEM.get(), com.cbcatfix.munitions.CbcatFixMunitions.MEDIUM_FLAK_ROCKET_ITEM.get(), com.cbcatfix.rocket.RocketBalance.Tier.MEDIUM),
             new RocketCreativePair(rbasamoyai.createbigcannons.index.CBCItems.FLAK_AUTOCANNON_ROUND.get(), com.dsvv.cbcat.registry.ItemRegister.FLAK_ROCKET_ITEM.get(), com.cbcatfix.rocket.RocketBalance.Tier.SMALL),
             new RocketCreativePair(com.dsvv.cbcat.registry.ItemRegister.HE_ITEM.get(), com.dsvv.cbcat.registry.ItemRegister.HE_ROCKET_ITEM.get(), com.cbcatfix.rocket.RocketBalance.Tier.SMALL),
             new RocketCreativePair(com.dsvv.cbcat.registry.ItemRegister.HEI_ITEM.get(), com.dsvv.cbcat.registry.ItemRegister.HEI_ROCKET_ITEM.get(), com.cbcatfix.rocket.RocketBalance.Tier.SMALL),
-            new RocketCreativePair(com.dsvv.cbcat.registry.ItemRegister.HA_AP_ITEM.get(), com.dsvv.cbcat.registry.ItemRegister.MEDIUM_AP_ROCKET_ITEM.get(), com.cbcatfix.rocket.RocketBalance.Tier.MEDIUM),
             new RocketCreativePair(com.dsvv.cbcat.registry.ItemRegister.HA_HE_ITEM.get(), com.dsvv.cbcat.registry.ItemRegister.MEDIUM_HE_ROCKET_ITEM.get(), com.cbcatfix.rocket.RocketBalance.Tier.MEDIUM),
             new RocketCreativePair(com.dsvv.cbcat.registry.ItemRegister.HA_HEF_ITEM.get(), com.dsvv.cbcat.registry.ItemRegister.MEDIUM_HEF_ROCKET_ITEM.get(), com.cbcatfix.rocket.RocketBalance.Tier.MEDIUM),
             new RocketCreativePair(com.dsvv.cbcat.registry.ItemRegister.HA_HEAT_ITEM.get(), com.dsvv.cbcat.registry.ItemRegister.MEDIUM_HEAT_ROCKET_ITEM.get(), com.cbcatfix.rocket.RocketBalance.Tier.MEDIUM),
-            new RocketCreativePair(rbasamoyai.createbigcannons.index.CBCBlocks.AP_SHOT.asItem(), com.cbcatfix.munitions.CbcatFixMunitions.BIG_AP_ROCKET_ITEM.get(), com.cbcatfix.rocket.RocketBalance.Tier.BIG),
+            new RocketCreativePair(com.dsvv.cbcat.registry.ItemRegister.HA_SMOKE_ITEM.get(), com.cbcatfix.munitions.CbcatFixMunitions.SMALL_SMOKE_ROCKET_ITEM.get(), com.cbcatfix.rocket.RocketBalance.Tier.SMALL),
+            new RocketCreativePair(com.cbcatfix.munitions.CbcatFixMunitions.FLAK_SHELL_ITEM.get(), com.cbcatfix.munitions.CbcatFixMunitions.BIG_FLAK_ROCKET_ITEM.get(), com.cbcatfix.rocket.RocketBalance.Tier.BIG),
+            new RocketCreativePair(com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK.asItem(), com.cbcatfix.munitions.CbcatFixMunitions.BIG_CLUSTER_ROCKET_ITEM.get(), com.cbcatfix.rocket.RocketBalance.Tier.BIG),
             new RocketCreativePair(rbasamoyai.createbigcannons.index.CBCBlocks.HE_SHELL.asItem(), com.cbcatfix.munitions.CbcatFixMunitions.BIG_HE_ROCKET_ITEM.get(), com.cbcatfix.rocket.RocketBalance.Tier.BIG),
             new RocketCreativePair(com.cbcatfix.munitions.CbcatFixMunitions.HEAT_SHELL_ITEM.get(), com.cbcatfix.munitions.CbcatFixMunitions.BIG_HEAT_ROCKET_ITEM.get(), com.cbcatfix.rocket.RocketBalance.Tier.BIG)
         );
@@ -133,11 +137,11 @@ public class CbcatFix {
             var lightweight = com.cbcatfix.rocket.RocketStackFactory.create(pair.rocket(), pair.warhead(), 1, fuel, true);
             net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
                 lightweight, tag -> tag.putBoolean("CbcatFixAssemblyFuel", true));
-            ordered.add(lightweight);
+            ordered.addAll(com.cbcatfix.munitions.ClusterPayload.creativeVariants(lightweight));
             String base = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(pair.rocket()).getPath().replaceFirst("_item$", "");
             for (String suffix : java.util.List.of("_double_fuel", "_double_payload")) {
                 var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(MOD_ID, base + suffix));
-                ordered.add(item.getDefaultInstance());
+                ordered.addAll(com.cbcatfix.munitions.ClusterPayload.creativeVariants(item.getDefaultInstance()));
             }
         }
     }

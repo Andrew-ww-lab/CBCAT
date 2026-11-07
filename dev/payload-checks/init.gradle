@@ -1,0 +1,16 @@
+// Opt-in validation only. Never use this init script for release builds.
+allprojects {
+    afterEvaluate {
+        sourceSets.main.java.srcDir('dev/payload-checks/java')
+        tasks.named('runServer') {
+            doLast {
+                def directory = project.findProperty('runDirectory') ?: 'run'
+                def log = project.file("${directory}/logs/latest.log")
+                if (!log.exists() || !log.getText('UTF-8').contains('PAYLOAD_CHECKS_PASS')
+                    || log.getText('UTF-8').contains('PAYLOAD_CHECKS_FAIL')) {
+                    throw new GradleException('Payload runtime checks did not pass; inspect the server log.')
+                }
+            }
+        }
+    }
+}

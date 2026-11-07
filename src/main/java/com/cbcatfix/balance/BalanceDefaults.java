@@ -34,10 +34,7 @@ public final class BalanceDefaults {
     public static final BigMunition HEAT_SHELL = new BigMunition(25, 1, -0.05, 0.01, false, 2, 2, 2, 0.5, 0, 1, true, 1.2);
     public static final double HEAVY_HE_BLOCK_POWER = 8;
     public static final double HEAVY_HE_ENTITY_POWER = 10;
-    public static final double FLAK_BLOCK_POWER = 2;
     public static final double FLAK_ENTITY_POWER = 2;
-    public static final int FLAK_SHRAPNEL_COUNT = 45;
-    public static final int FLAK_BURST_COUNT = 30;
     public static final double HEAVY_HE_MAX_SPEED = 4;
     public static final double AUTOCANNON_HE_EXPLOSION_SCALE = 1.05;
     public static final double HEAVY_AUTOCANNON_HE_EXPLOSION_SCALE = 1.66;
@@ -51,9 +48,6 @@ public final class BalanceDefaults {
     public static final int CLUSTER_SUBMUNITION_LIFETIME = 50;
     public static final double CLUSTER_SUBMUNITION_SPEED_SCALE = 1;
     public static final double CLUSTER_SUBMUNITION_INACCURACY = 25;
-    public static final Ap SMALL_ROCKET_AP = new Ap(2, 2, 1, 0.70);
-    public static final Ap MEDIUM_ROCKET_AP = new Ap(3.25, 2.75, 1.33, 0.66);
-    public static final Ap BIG_ROCKET_AP = new Ap(8, 2, 1, 0.70);
 
     public static final double SMALL_RESPONSE_TICKS = 3.0;
     public static final double MEDIUM_RESPONSE_TICKS = 6.0;
@@ -101,6 +95,5 @@ public final class BalanceDefaults {
     public record Heat(double blockPower, double entityPower, double jetLength, double jetEnergy, double jetPenetration, double jetDamage) {}
     public record Munition(double damage, double knockback, double gravity, double drag, boolean quadratic, double mass, double penetration, double toughness, double deflection) {}
     public record BigMunition(double damage, double knockback, double gravity, double drag, boolean quadratic, double mass, double penetration, double toughness, double deflection, double addedCharge, double minimumCharge, boolean canSquib, double recoil) {}
-    public record Ap(double mass, double penetration, double toughness, double deflection) {}
     public record Explosion(double blockPower, double entityPower) {}
 }

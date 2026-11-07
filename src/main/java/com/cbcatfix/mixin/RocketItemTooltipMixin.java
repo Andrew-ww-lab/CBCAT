@@ -50,6 +50,11 @@ public class RocketItemTooltipMixin {
         if (warhead.isEmpty()) return;
 
         int count = Math.clamp(warhead.getCount(), 1, 2);
+
+        if (stack.getItem() instanceof com.cbcatfix.munitions.BigClusterRocketItem)
+            tooltip.add(Component.translatable("tooltip.cbcatfix.cluster.release",
+                com.cbcatfix.config.CbcatFixConfig.value(com.cbcatfix.config.CbcatFixConfig.CLUSTER_ROCKET_LIFETIME) / 20.0,
+                com.cbcatfix.config.CbcatFixConfig.value(com.cbcatfix.config.CbcatFixConfig.CLUSTER_ROCKET_CONE)));
         int fuelTicks = RocketStackFactory.getFuelTicks(stack);
         double speed = RocketBalance.maxSpeed(stack);
 
@@ -73,8 +78,10 @@ public class RocketItemTooltipMixin {
         double massScale = payloadScale * (RocketStackFactory.isLightweight(stack)
             ? com.cbcatfix.config.CbcatFixConfig.value(com.cbcatfix.config.CbcatFixConfig.LIGHTWEIGHT_MASS_MULTIPLIER) : 1.0);
         double baseResponse = RocketBalance.responseTicks(RocketBalance.tierForRocketItem(stack.getItem()));
-        cbcatfix$addSpecification(tooltip, "tooltip.cbcatfix.rocket.payload_scale",
-            Component.literal(String.format(java.util.Locale.ROOT, "%.0f%%", payloadScale * 100)));
+        if (!(stack.getItem() instanceof com.cbcatfix.munitions.BigClusterRocketItem)) {
+            cbcatfix$addSpecification(tooltip, "tooltip.cbcatfix.rocket.payload_scale",
+                Component.literal(String.format(java.util.Locale.ROOT, "%.0f%%", payloadScale * 100)));
+        }
         cbcatfix$addSpecification(tooltip, "tooltip.cbcatfix.rocket.acceleration_scale",
             Component.literal(String.format(java.util.Locale.ROOT, "%.0f%%",
                 baseResponse / Math.max(1.0, baseResponse * massScale

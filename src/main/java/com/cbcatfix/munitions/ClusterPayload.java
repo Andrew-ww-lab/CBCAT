@@ -13,6 +13,22 @@ public final class ClusterPayload {
     public static final int SUBMUNITION_COUNT = com.cbcatfix.balance.BalanceDefaults.CLUSTER_RECIPE_COUNT;
     private ClusterPayload() {}
 
+    public static java.util.List<ItemStack> creativeVariants(ItemStack rocket) {
+        if (!(rocket.getItem() instanceof BigClusterRocketItem)) return java.util.List.of(rocket);
+        var variants = new ArrayList<ItemStack>();
+        for (String type : java.util.List.of("tooltip.cbc_at.ha_smoke", "tooltip.cbc_at.ha_he", "tooltip.cbc_at.ha_hef", "tooltip.cbc_at.ha_heat")) {
+            if (ExtraDataRegister.clusterParts(type) == null) continue;
+            var copy = rocket.copy();
+            var payload = copy.getOrDefault(CBCDataComponents.PROJECTILE, ItemContainerContents.EMPTY).copyOne();
+            payload.set(DataComponentRegistry.CLUSTER_PROJECTILE, type);
+            payload.set(DataComponentRegistry.CLUSTER_FUZES, ItemContainerContents.fromItems(java.util.Collections.nCopies(8,
+                new ItemStack(rbasamoyai.createbigcannons.index.CBCItems.IMPACT_FUZE.get()))));
+            copy.set(CBCDataComponents.PROJECTILE, ItemContainerContents.fromItems(java.util.List.of(payload)));
+            variants.add(copy);
+        }
+        return variants;
+    }
+
     public static boolean isAssembly(ItemStack result) {
         return result.is(com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK.asItem());
     }

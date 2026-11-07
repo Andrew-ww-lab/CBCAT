@@ -80,16 +80,35 @@ public abstract class RocketMechanicalCraftingMixin extends ShapedRecipe {
     @Unique
     private static ItemStack cbcatfix$payload(CraftingInput input, ItemStack template) {
         ItemStack selected = ItemStack.EMPTY;
+        var clusterFuzes = new java.util.ArrayList<ItemStack>();
         for (int slot = 0; slot < input.size(); slot++) {
             ItemStack stack = input.getItem(slot);
             if (!ItemStack.isSameItem(stack, template)) continue;
-            if (!com.cbcatfix.crafting.AmmunitionFuzes.isCleanPayload(stack)) return ItemStack.EMPTY;
+            if (com.cbcatfix.munitions.ClusterPayload.isAssembly(stack)) {
+                String type = stack.get(com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_PROJECTILE);
+                if (type == null || com.dsvv.cbcat.registry.ExtraDataRegister.clusterParts(type) == null) return ItemStack.EMPTY;
+            }
+            if (com.cbcatfix.munitions.ClusterPayload.isAssembly(stack)
+                ? com.cbcatfix.crafting.AmmunitionFuzes.hasFuze(stack)
+                : !com.cbcatfix.crafting.AmmunitionFuzes.isCleanPayload(stack)) return ItemStack.EMPTY;
             // Native unfuzing can leave an empty container. It is equivalent to an absent fuze.
             ItemStack clean = stack.copy();
             clean.remove(CBCDataComponents.FUZE);
+            if (com.cbcatfix.munitions.ClusterPayload.isAssembly(clean)) {
+                // Matching submunition types can carry different secondary fuzes.
+                // Preserve both sets instead of duplicating the last input's fuzes.
+                var component = com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_FUZES;
+                var originals = clean.getOrDefault(component, ItemContainerContents.EMPTY).stream().toList();
+                for (int index = 0; index < 8; index++)
+                    clusterFuzes.add(index < originals.size() ? originals.get(index).copy() : ItemStack.EMPTY);
+                clean.remove(component);
+            }
             if (!selected.isEmpty() && !ItemStack.isSameItemSameComponents(selected, clean)) return ItemStack.EMPTY;
             selected = clean;
         }
+        if (!selected.isEmpty() && com.cbcatfix.munitions.ClusterPayload.isAssembly(selected))
+            selected.set(com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_FUZES,
+                ItemContainerContents.fromItems(clusterFuzes));
         return selected;
     }
 }

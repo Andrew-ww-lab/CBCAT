@@ -24,5 +24,10 @@
   "result": {
     "id": "cbcatfix:medium_ap_rocket_double_payload",
     "count": 1
-  }
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:false"
+    }
+  ]
 }

@@ -45,7 +45,7 @@ public final class RocketBalance {
         float payloadScale = payloadScale(payloadCount);
         float weightScale = RocketStackFactory.isLightweight(rocketStack)
             ? CbcatFixConfig.value(CbcatFixConfig.LIGHTWEIGHT_MASS_MULTIPLIER).floatValue() : 1.0f;
-        // Lightweight construction changes the carrier, not the AP penetrator.
+        // Lightweight construction changes carrier mass independently of payload scaling.
         projectile.setProjectileMass(projectile.getProjectileMass() * payloadScale);
         payloadAccess.cbcatfix$flightState().launchMass = projectile.getProjectileMass() * weightScale;
         payloadAccess.cbcatfix$flightState().motorMassScale = payloadScale * weightScale;
@@ -115,7 +115,9 @@ public final class RocketBalance {
     }
 
     public static Tier tierForProjectile(AbstractCannonProjectile projectile) {
-        if (projectile instanceof BigAPRocketProjectile
+        if (projectile instanceof com.cbcatfix.munitions.BigClusterRocketProjectile
+            || projectile instanceof com.cbcatfix.munitions.BigFlakRocketProjectile
+            || projectile instanceof BigAPRocketProjectile
             || projectile instanceof BigHERocketProjectile
             || projectile instanceof BigHEATRocketProjectile) {
             return Tier.BIG;
@@ -127,7 +129,9 @@ public final class RocketBalance {
     }
 
     public static Tier tierForRocketItem(Item item) {
-        if (item instanceof com.cbcatfix.munitions.BigAPRocketItem
+        if (item instanceof com.cbcatfix.munitions.BigClusterRocketItem
+            || item instanceof com.cbcatfix.munitions.BigFlakRocketItem
+            || item instanceof com.cbcatfix.munitions.BigAPRocketItem
             || item instanceof com.cbcatfix.munitions.BigHERocketItem
             || item instanceof com.cbcatfix.munitions.BigHEATRocketItem) {
             return Tier.BIG;

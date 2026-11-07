@@ -9,6 +9,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = {
     "com.dsvv.cbcat.cannon.rocketpod.munitions.AbstractFuzedRocket",
     "com.dsvv.cbcat.cannon.medium_rocketpod.munitions.AbstractMediumFuzedRocket",
+    "com.cbcatfix.munitions.SmallSmokeRocketProjectile",
+    "com.cbcatfix.munitions.BigFlakRocketProjectile",
+    "com.cbcatfix.munitions.MediumFlakRocketProjectile",
+    "com.cbcatfix.munitions.BigClusterRocketProjectile",
     "com.cbcatfix.munitions.BigHERocketProjectile",
     "com.cbcatfix.munitions.BigHEATRocketProjectile"
 }, remap = false)

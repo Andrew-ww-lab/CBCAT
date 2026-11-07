@@ -21,6 +21,12 @@ public class CbcatFixMunitions {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, com.cbcatfix.CbcatFix.MOD_ID);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, com.cbcatfix.CbcatFix.MOD_ID);
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, com.cbcatfix.CbcatFix.MOD_ID);
+    public static final DeferredHolder<EntityType<?>, EntityType<HeavyFlakProjectile>> HEAVY_FLAK_PROJECTILE = ENTITY_TYPES.register("ha_flak_projectile",
+        () -> EntityType.Builder.<HeavyFlakProjectile>of(HeavyFlakProjectile::new, MobCategory.MISC).sized(0.2f, 0.2f).fireImmune().clientTrackingRange(16).updateInterval(1).build("ha_flak_projectile"));
+    public static final DeferredHolder<Item, HeavyFlakProjectileItem> HEAVY_FLAK_ITEM = ITEMS.register("ha_flak_item", () -> new HeavyFlakProjectileItem(new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<MediumFlakRocketProjectile>> MEDIUM_FLAK_ROCKET_PROJECTILE = ENTITY_TYPES.register("medium_flak_rocket",
+        () -> EntityType.Builder.<MediumFlakRocketProjectile>of(MediumFlakRocketProjectile::new, MobCategory.MISC).sized(0.8f, 0.8f).fireImmune().clientTrackingRange(16).updateInterval(1).build("medium_flak_rocket"));
+    public static final DeferredHolder<Item, MediumFlakRocketItem> MEDIUM_FLAK_ROCKET_ITEM = ITEMS.register("medium_flak_rocket", () -> new MediumFlakRocketItem(new Item.Properties()));
     public static final DeferredHolder<Block, FlakShellBlock> FLAK_SHELL = BLOCKS.register("flak_shell",
         () -> new FlakShellBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f))
     );
@@ -118,6 +124,15 @@ public class CbcatFixMunitions {
             .updateInterval(1)
             .build("rocket_block_projectile")
     );
+    public static final DeferredHolder<EntityType<?>, EntityType<SmallSmokeRocketProjectile>> SMALL_SMOKE_ROCKET_PROJECTILE = ENTITY_TYPES.register("small_smoke_rocket",
+        () -> EntityType.Builder.<SmallSmokeRocketProjectile>of(SmallSmokeRocketProjectile::new, MobCategory.MISC).sized(0.8f, 0.8f).fireImmune().clientTrackingRange(16).updateInterval(1).build("small_smoke_rocket"));
+    public static final DeferredHolder<Item, SmallSmokeRocketItem> SMALL_SMOKE_ROCKET_ITEM = ITEMS.register("small_smoke_rocket", () -> new SmallSmokeRocketItem(new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<BigFlakRocketProjectile>> BIG_FLAK_ROCKET_PROJECTILE = ENTITY_TYPES.register("big_flak_rocket",
+        () -> EntityType.Builder.<BigFlakRocketProjectile>of(BigFlakRocketProjectile::new, MobCategory.MISC).sized(0.8f, 0.8f).fireImmune().clientTrackingRange(16).updateInterval(1).build("big_flak_rocket"));
+    public static final DeferredHolder<Item, BigFlakRocketItem> BIG_FLAK_ROCKET_ITEM = ITEMS.register("big_flak_rocket", () -> new BigFlakRocketItem(new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<BigClusterRocketProjectile>> BIG_CLUSTER_ROCKET_PROJECTILE = ENTITY_TYPES.register("big_cluster_rocket",
+        () -> EntityType.Builder.<BigClusterRocketProjectile>of(BigClusterRocketProjectile::new, MobCategory.MISC).sized(0.8f, 0.8f).fireImmune().clientTrackingRange(16).updateInterval(1).build("big_cluster_rocket"));
+    public static final DeferredHolder<Item, BigClusterRocketItem> BIG_CLUSTER_ROCKET_ITEM = ITEMS.register("big_cluster_rocket", () -> new BigClusterRocketItem(new Item.Properties()));
     public static final DeferredHolder<Item, Item> SMALL_ROCKET_PROPELLANT = ITEMS.register("small_rocket_propellant",
         () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> MEDIUM_ROCKET_PROPELLANT = ITEMS.register("medium_rocket_propellant",
@@ -167,6 +182,10 @@ public class CbcatFixMunitions {
     }
 
     private static void registerRocketVariants(IEventBus bus) {
+        registerRocketVariants(bus, "medium_flak_rocket", MediumFlakRocketItem::new, () -> HEAVY_FLAK_ITEM.get());
+        registerRocketVariants(bus, "big_cluster_rocket", BigClusterRocketItem::new, () -> com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK.asItem());
+        registerRocketVariants(bus, "big_flak_rocket", BigFlakRocketItem::new, () -> FLAK_SHELL_ITEM.get());
+        registerRocketVariants(bus, "small_smoke_rocket", SmallSmokeRocketItem::new, () -> com.dsvv.cbcat.registry.ItemRegister.HA_SMOKE_ITEM.get());
         registerRocketVariants(bus, "ap_rocket", com.dsvv.cbcat.cannon.rocketpod.munitions.ap_rocket.AP_RocketItem::new,
             () -> rbasamoyai.createbigcannons.index.CBCItems.AP_AUTOCANNON_ROUND.get());
         registerRocketVariants(bus, "flak_rocket", com.dsvv.cbcat.cannon.rocketpod.munitions.flak_rocket.Flak_RocketItem::new,
@@ -215,6 +234,7 @@ public class CbcatFixMunitions {
 
     private static void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            MunitionPropertiesHandler.registerProjectileHandler(HEAVY_FLAK_PROJECTILE.get(), CBCMunitionPropertiesHandlers.INERT_AUTOCANNON_PROJECTILE);
             MunitionPropertiesHandler.registerProjectileHandler(FLAK_SHELL_PROJECTILE.get(), CBCMunitionPropertiesHandlers.COMMON_SHELL_BIG_CANNON_PROJECTILE);
             MunitionPropertiesHandler.registerProjectileHandler(HEAVY_HE_SHELL_PROJECTILE.get(), CBCMunitionPropertiesHandlers.COMMON_SHELL_BIG_CANNON_PROJECTILE);
             MunitionPropertiesHandler.registerProjectileHandler(HEAT_SHELL_PROJECTILE.get(), CBCMunitionPropertiesHandlers.COMMON_SHELL_BIG_CANNON_PROJECTILE);

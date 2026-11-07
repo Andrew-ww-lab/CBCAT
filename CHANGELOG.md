@@ -4,6 +4,13 @@
 
 ### Added
 
+- Heavy-autocannon FLAK shell, cartridge support and Medium FLAK rocket variants.
+
+- Small Smoke, Large Cluster and Large FLAK rockets with existing
+  fuel/payload variants, recipes, Ukrainian/English descriptions and Ponder.
+- Opt-in payload runtime checks in `dev/payload-checks` for disposable saves.
+- Separate base, Radars, Arcon and full development profiles, local dependency
+  SHA-512 verification, and an automated dedicated-server compatibility matrix.
 - Small launcher Ponder introduction and Shift summaries for launchers,
   modules and ammunition.
 - Individual rocket slot loading, compact placed rocket stacks and Create
@@ -13,6 +20,18 @@
 
 ### Changed
 
+- Removed the experimental thermobaric rocket, warhead and all associated content.
+
+- Removed all AP rockets without compensation; retained hidden legacy IDs for
+  safe cleanup. AP-only rocket tuning and names were removed. Cannon and
+  autocannon AP ammunition are unchanged.
+- Smoke/FLAK/cluster rockets share source-ammunition effects. Cluster rockets
+  emit 8/16 submunitions and preserve both input fuze sets for double payload.
+- Development integrations now use Radars 5.0-EA-3.1.4, Arcon
+  1.05-prerelease-2.4 and the Aeronautics/Simulated/Offroad 1.3.2 bundle.
+- Development toolchain updated to NeoForge 21.1.262 and ModDevGradle 2.0.148;
+  Java 21 and Gradle 8.9 retained.
+- Incompatible Kaboom 1.0.0-EA removed from automatic development loading.
 - Maximum Small / Medium / Large launcher lengths are 3 / 5 / 8 blocks,
   including the breech; preparation lasts 20 / 40 / 100 ticks.
 - Medium and Large recipes use steel structural materials and mechanisms.
@@ -23,6 +42,12 @@
 
 ### Fixed
 
+- Large FLAK now releases a forward CBC shrapnel cone instead of spherical AP rounds.
+
+- Corrected new rocket model inheritance and variant parents; each uses its
+  size's carrier and the source payload's textures, including small smoke.
+- Cluster rocket submunitions now have a 600-tick lifetime, a narrow local
+  release cone and a capped speed instead of the shell's short, wide dispersal.
 - Ammunition component transfer, cluster payload visuals and ordinary HE
   rocket behavior.
 - Exact slot rendering and interaction, launcher state preservation through

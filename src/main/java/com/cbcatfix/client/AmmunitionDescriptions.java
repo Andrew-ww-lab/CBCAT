@@ -29,14 +29,16 @@ public final class AmmunitionDescriptions {
     @net.neoforged.bus.api.SubscribeEvent
     public static void propellantTooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
         var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(event.getItemStack().getItem());
-        if (!id.getNamespace().equals("cbcatfix") || !id.getPath().endsWith("_rocket_propellant")) return;
+        if (!id.getNamespace().equals("cbcatfix")) return;
+        String profile = id.getPath().endsWith("_rocket_propellant") ? "propellant" : null;
+        if (profile == null) return;
         var lines = event.getToolTip();
         String[] prompt = com.simibubi.create.foundation.utility.CreateLang.translateDirect("tooltip.holdForDescription", "$")
             .getString().split("\\$", 2);
         if (prompt.length == 2) lines.add(Component.literal(prompt[0]).withStyle(ChatFormatting.DARK_GRAY)
             .append(com.simibubi.create.foundation.utility.CreateLang.translateDirect("tooltip.keyShift").withStyle(ChatFormatting.GRAY))
             .append(Component.literal(prompt[1]).withStyle(ChatFormatting.DARK_GRAY)));
-        if (net.minecraft.client.gui.screens.Screen.hasShiftDown()) append(lines, "propellant", false);
+        if (net.minecraft.client.gui.screens.Screen.hasShiftDown()) append(lines, profile, false);
     }
 
     public static void text(List<Component> lines, String key, int indent) {
@@ -47,7 +49,8 @@ public final class AmmunitionDescriptions {
 
     public static String rocketProfile(net.minecraft.world.item.ItemStack stack) {
         String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        for (String profile : List.of("heat", "hef", "hei", "flak", "smoke", "he", "ap"))
+        if (path.startsWith("medium_flak_rocket") || path.startsWith("big_flak_rocket")) return "airburst";
+        for (String profile : List.of("cluster", "heat", "hef", "hei", "flak", "smoke", "he", "ap"))
             if (path.startsWith(profile + "_rocket") || path.contains("_" + profile + "_rocket")) return profile;
         return "rocket";
     }
@@ -56,7 +59,7 @@ public final class AmmunitionDescriptions {
         String path = itemId.getPath();
         if ("cbcatfix".equals(namespace)) {
             return switch (path) {
-                case "flak_shell" -> "flak";
+                case "flak_shell", "ha_flak_item" -> "airburst";
                 case "heavy_he_shell" -> "he";
                 case "heat_shell" -> "heat";
                 default -> null;

@@ -42,10 +42,8 @@ public final class CbcatFixConfig {
 
     public static final ModConfigSpec.DoubleValue HEAVY_HE_BLOCK_POWER = effectSetting("fix.bigCannon.heavyHe", "blockExplosionPower", BalanceDefaults.HEAVY_HE_BLOCK_POWER, 0, 32);
     public static final ModConfigSpec.DoubleValue HEAVY_HE_ENTITY_POWER = effectSetting("fix.bigCannon.heavyHe", "entityExplosionPower", BalanceDefaults.HEAVY_HE_ENTITY_POWER, 0, 32);
-    public static final ModConfigSpec.DoubleValue FLAK_BLOCK_POWER = effectSetting("fix.bigCannon.flak", "blockExplosionPower", BalanceDefaults.FLAK_BLOCK_POWER, 0, 32);
+    public static final ModConfigSpec.IntValue FLAK_FRAGMENT_COUNT = intEffectSetting("fix.bigCannon.flak", "fragmentCount", 75, 0, 512);
     public static final ModConfigSpec.DoubleValue FLAK_ENTITY_POWER = effectSetting("fix.bigCannon.flak", "entityExplosionPower", BalanceDefaults.FLAK_ENTITY_POWER, 0, 32);
-    public static final ModConfigSpec.IntValue FLAK_SHRAPNEL_COUNT = intEffectSetting("fix.bigCannon.flak", "shrapnelCount", BalanceDefaults.FLAK_SHRAPNEL_COUNT, 0, 256);
-    public static final ModConfigSpec.IntValue FLAK_BURST_COUNT = intEffectSetting("fix.bigCannon.flak", "burstParticleProjectileCount", BalanceDefaults.FLAK_BURST_COUNT, 0, 256);
     public static final ModConfigSpec.DoubleValue HEAVY_HE_MAX_SPEED = effectSetting("fix.bigCannon.heavyHe", "maximumSpeedBlocksPerTick", BalanceDefaults.HEAVY_HE_MAX_SPEED, 0.1, 20);
     public static final ModConfigSpec.DoubleValue AUTOCANNON_HE_EXPLOSION_SCALE = effectSetting("cbcAt.autocannon.he", "cbcFlakExplosionScale", BalanceDefaults.AUTOCANNON_HE_EXPLOSION_SCALE, 0, 10);
     public static final ModConfigSpec.DoubleValue HEAVY_AUTOCANNON_HE_EXPLOSION_SCALE = effectSetting("cbcAt.heavyAutocannon.he", "cbcFlakExplosionScale", BalanceDefaults.HEAVY_AUTOCANNON_HE_EXPLOSION_SCALE, 0, 10);
@@ -60,18 +58,14 @@ public final class CbcatFixConfig {
     public static final ModConfigSpec.DoubleValue CLUSTER_SUBMUNITION_SPEED_SCALE = effectSetting("cbcAt.bigCannon.cluster", "submunitionSpeedScale", BalanceDefaults.CLUSTER_SUBMUNITION_SPEED_SCALE, 0, 10);
     public static final ModConfigSpec.DoubleValue CLUSTER_SUBMUNITION_INACCURACY = effectSetting("cbcAt.bigCannon.cluster", "submunitionInaccuracyDegrees", BalanceDefaults.CLUSTER_SUBMUNITION_INACCURACY, 0, 180);
 
-    public static final RocketApSettings SMALL_ROCKET_AP = rocketApSettings("small", BalanceDefaults.SMALL_ROCKET_AP);
-    public static final RocketApSettings MEDIUM_ROCKET_AP = rocketApSettings("medium", BalanceDefaults.MEDIUM_ROCKET_AP);
-    public static final RocketApSettings BIG_ROCKET_AP = rocketApSettings("big", BalanceDefaults.BIG_ROCKET_AP);
-
     public static final ModConfigSpec.DoubleValue VELOCITY_MULTIPLIER = gameplay("rockets.physics", "velocityMultiplier", BalanceDefaults.NEUTRAL_MULTIPLIER, 0.1, 4, "Powered speed multiplier; effective speed is capped at 20 blocks/tick.");
     public static final ModConfigSpec.DoubleValue ACCELERATION_MULTIPLIER = gameplay("rockets.physics", "accelerationMultiplier", BalanceDefaults.NEUTRAL_MULTIPLIER, 0.1, 4, "Motor response multiplier; variants retain their mass penalty.");
     public static final ModConfigSpec.DoubleValue FUEL_MULTIPLIER = gameplay("rockets.physics", "fuelMultiplier", BalanceDefaults.NEUTRAL_MULTIPLIER, 0.1, 4, "Configured fuel duration multiplier; total powered time is capped at 120 seconds.");
     public static final ModConfigSpec.DoubleValue GRAVITY_MULTIPLIER = gameplay("rockets.physics", "gravityMultiplier", BalanceDefaults.NEUTRAL_MULTIPLIER, 0, 4, "Ballistic rocket gravity multiplier. Does not add gravity during powered flight.");
     public static final ModConfigSpec.DoubleValue ROCKET_DAMAGE_MULTIPLIER = gameplay("rockets.payload", "directDamageMultiplier", BalanceDefaults.NEUTRAL_MULTIPLIER, 0, 10, "Direct rocket impact damage multiplier; explosion and jet power have separate munition settings.");
     public static final ModConfigSpec.DoubleValue PENETRATION_MULTIPLIER = gameplay("rockets.payload", "penetrationMultiplier", BalanceDefaults.NEUTRAL_MULTIPLIER, 0, 4, "Rocket penetration coefficient multiplier; preserves CBC armor calculations.");
-    public static final ModConfigSpec.DoubleValue DOUBLE_PAYLOAD_MULTIPLIER = gameplay("rockets.payload", "doublePayloadMultiplier", BalanceDefaults.DOUBLE_PAYLOAD_SCALE, 1, 2, "Double-warhead damage/effect and penetrator mass scale; fuel remains halved.");
-    public static final ModConfigSpec.DoubleValue LIGHTWEIGHT_DURABILITY_MULTIPLIER = gameplay("rockets.payload", "lightweightDurabilityMultiplier", BalanceDefaults.LIGHTWEIGHT_HEALTH, 0.1, 1, "Lightweight hull health multiplier; does not weaken the AP penetrator.");
+    public static final ModConfigSpec.DoubleValue DOUBLE_PAYLOAD_MULTIPLIER = gameplay("rockets.payload", "doublePayloadMultiplier", BalanceDefaults.DOUBLE_PAYLOAD_SCALE, 1, 2, "Generic double-warhead damage/effect and mass scale; cluster counts are 8/16. Fuel remains halved.");
+    public static final ModConfigSpec.DoubleValue LIGHTWEIGHT_DURABILITY_MULTIPLIER = gameplay("rockets.payload", "lightweightDurabilityMultiplier", BalanceDefaults.LIGHTWEIGHT_HEALTH, 0.1, 1, "Lightweight hull health multiplier; payload effect is unchanged.");
     public static final ModConfigSpec.DoubleValue LAUNCHER_SPREAD_MULTIPLIER = gameplay("launchers", "spreadMultiplier", BalanceDefaults.NEUTRAL_MULTIPLIER, 0, 4, "Multiplier after native CBCAT material/barrel-length spread. Native RNG is preserved.");
     public static final ModConfigSpec.DoubleValue LAUNCHER_FIRE_RATE_MULTIPLIER = gameplay("launchers", "fireRateMultiplier", BalanceDefaults.NEUTRAL_MULTIPLIER, 0.1, 4, "Firing-rate multiplier; minimum cooldown is one tick. Large rails retain their slower rate.");
     public static final ModConfigSpec.DoubleValue MULTI_LAUNCHER_BONUS = gameplay("launchers", "extraLaneFireRateBonus", BalanceDefaults.GROUP_FIRE_RATE_BONUS, 0, 1, "Additional firing-rate fraction per attached lane.");
@@ -82,6 +76,17 @@ public final class CbcatFixConfig {
     public static final ModConfigSpec.IntValue CLUSTER_SUBMUNITION_COUNT = intEffectSetting("cbcAt.bigCannon.cluster", "submunitionCount", BalanceDefaults.CLUSTER_RECIPE_COUNT, 1, 64);
 
     public static final ModConfigSpec.DoubleValue LIGHTWEIGHT_SPEED_MULTIPLIER = gameplay("rockets.physics", "lightweightSpeedMultiplier", BalanceDefaults.LIGHTWEIGHT_SPEED_MULTIPLIER, 1, 1.5, "Lightweight powered speed advantage; same 20 blocks/tick powered ceiling applies.");
+    public static final ModConfigSpec.IntValue CLUSTER_ROCKET_LIFETIME = intEffectSetting("fix.rockets.cluster", "submunitionLifetimeTicks", 600, 1, 12000);
+    public static final ModConfigSpec.DoubleValue CLUSTER_ROCKET_SPEED_SCALE = effectSetting("fix.rockets.cluster", "releaseSpeedScale", 0.5, 0, 2);
+    public static final ModConfigSpec.DoubleValue CLUSTER_ROCKET_MAX_SPEED = effectSetting("fix.rockets.cluster", "maximumReleaseSpeed", 4, 0.1, 20);
+    public static final ModConfigSpec.DoubleValue CLUSTER_ROCKET_CONE = effectSetting("fix.rockets.cluster", "releaseConeHalfAngleDegrees", 8, 0, 45);
+
+    public static final MunitionSettings HEAVY_AUTOCANNON_FLAK = munitionSettings("fix.heavyAutocannon.flak", BalanceDefaults.HEAVY_AUTOCANNON_HE);
+    public static final ModConfigSpec.IntValue HEAVY_FLAK_FRAGMENT_COUNT = intEffectSetting("fix.heavyAutocannon.flak", "fragmentCount", 24, 0, 256);
+    public static final ModConfigSpec.DoubleValue HEAVY_FLAK_ENTITY_POWER = effectSetting("fix.heavyAutocannon.flak", "entityExplosionPower", 1, 0, 32);
+    public static final ModConfigSpec.DoubleValue FLAK_CONE = effectSetting("fix.flakAirburst", "coneHalfAngleDegrees", 22, 0, 85);
+    public static final ModConfigSpec.DoubleValue FLAK_FRAGMENT_SPEED = effectSetting("fix.flakAirburst", "fragmentSpeed", 8, 0.1, 20);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private static ModConfigSpec.DoubleValue gameplay(String category, String name, double initial, double min, double max, String comment) {
@@ -102,25 +107,6 @@ public final class CbcatFixConfig {
         return SPEC.isLoaded() ? setting.get() : setting.getDefault();
     }
 
-    private static RocketApSettings rocketApSettings(String tier, double mass, double penetration,
-                                                    double toughness, double deflection) {
-        BUILDER.push("rockets").push(tier).push("apWarhead");
-        var settings = new RocketApSettings(ranged("durabilityMass", mass, 0.01, 100),
-            ranged("penetration", penetration, 0, 100), ranged("toughness", toughness, 0, 100),
-            ranged("deflection", deflection, 0, 1));
-        BUILDER.pop(3);
-        return settings;
-    }
-
-    public record RocketApSettings(ModConfigSpec.DoubleValue mass, ModConfigSpec.DoubleValue penetration,
-                                   ModConfigSpec.DoubleValue toughness, ModConfigSpec.DoubleValue deflection) {
-        public BallisticPropertiesComponent apply(BallisticPropertiesComponent original) {
-            return new BallisticPropertiesComponent(original.gravity(), original.drag(), original.isQuadraticDrag(),
-                value(mass).floatValue(), value(penetration).floatValue(), value(toughness).floatValue(),
-                value(deflection).floatValue());
-        }
-    }
-
     private static RocketSettings rocketSettings(String path, BalanceDefaults.Rocket d) {
         return rocketSettings(path, d.maxSpeed(), d.turnRate(), d.fuelSeconds(), d.health(), d.seekerRange());
     }
@@ -135,10 +121,6 @@ public final class CbcatFixConfig {
 
     private static MunitionSettings bigMunitionSettings(String path, BalanceDefaults.BigMunition d) {
         return bigMunitionSettings(path, d.damage(), d.knockback(), d.gravity(), d.drag(), d.quadratic(), d.mass(), d.penetration(), d.toughness(), d.deflection(), d.addedCharge(), d.minimumCharge(), d.canSquib(), d.recoil());
-    }
-
-    private static RocketApSettings rocketApSettings(String path, BalanceDefaults.Ap d) {
-        return rocketApSettings(path, d.mass(), d.penetration(), d.toughness(), d.deflection());
     }
 
     private static ExplosionSettings explosionSettings(String path, BalanceDefaults.Explosion d) {

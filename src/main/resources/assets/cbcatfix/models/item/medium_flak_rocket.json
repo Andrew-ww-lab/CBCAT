@@ -1,0 +1,90 @@
+{
+  "parent": "cbc_at:item/base/medium_rocket_item",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "cbc_at:item/medium_rocket"
+  },
+  "children": {
+    "body": {
+      "parent": "cbc_at:item/base/medium_rocket_item"
+    },
+    "warhead": {
+      "textures": {
+        "side": "cbcatfix:block/projectile/flak_shell",
+        "top": "cbcatfix:block/projectile/flak_shell_top",
+        "bottom": "cbcatfix:block/projectile/flak_shell_bottom",
+        "particle": "cbcatfix:block/projectile/flak_shell"
+      },
+      "elements": [
+        {
+          "from": [
+            6,
+            11,
+            6
+          ],
+          "to": [
+            10,
+            16,
+            10
+          ],
+          "faces": {
+            "north": {
+              "texture": "#side",
+              "uv": [
+                6,
+                0,
+                10,
+                5
+              ]
+            },
+            "east": {
+              "texture": "#side",
+              "uv": [
+                6,
+                0,
+                10,
+                5
+              ]
+            },
+            "south": {
+              "texture": "#side",
+              "uv": [
+                6,
+                0,
+                10,
+                5
+              ]
+            },
+            "west": {
+              "texture": "#side",
+              "uv": [
+                6,
+                0,
+                10,
+                5
+              ]
+            },
+            "up": {
+              "texture": "#top",
+              "uv": [
+                6,
+                6,
+                10,
+                10
+              ]
+            },
+            "down": {
+              "texture": "#bottom",
+              "uv": [
+                6,
+                6,
+                10,
+                10
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

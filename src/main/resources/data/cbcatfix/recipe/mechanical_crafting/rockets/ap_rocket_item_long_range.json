@@ -24,5 +24,10 @@
   "result": {
     "id": "cbcatfix:ap_rocket_double_fuel",
     "count": 1
-  }
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:false"
+    }
+  ]
 }

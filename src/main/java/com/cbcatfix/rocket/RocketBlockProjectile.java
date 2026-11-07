@@ -39,6 +39,10 @@ public class RocketBlockProjectile extends FuzedBigCannonProjectile {
 
     @Override
     public void tick() {
+        if (!this.level().isClientSide() && this.rocket.isEmpty()) {
+            this.discard();
+            return;
+        }
         if (!this.level().isClientSide() && this.convertToOriginalRocket()) {
             return;
         }

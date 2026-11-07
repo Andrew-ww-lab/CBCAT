@@ -20,6 +20,12 @@ public abstract class FuzedClusterProjectileMixin extends FuzedBigCannonProjecti
         super(type, level);
     }
 
+    @org.spongepowered.asm.mixin.injection.Inject(method = "detonate", at = @org.spongepowered.asm.mixin.injection.At("HEAD"), cancellable = true)
+    private void cbcatfix$sharedRelease(net.minecraft.core.Position position, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        com.cbcatfix.munitions.ClusterEffect.release(this, projectile, com.cbcatfix.munitions.ClusterPayload.normalizeFuzes(secondaryFuzes));
+        ci.cancel();
+    }
+
     @Override public void writeSpawnData(net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         super.writeSpawnData(buffer);
         buffer.writeUtf(projectile);
