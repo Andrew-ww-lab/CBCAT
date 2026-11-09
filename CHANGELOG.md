@@ -20,6 +20,12 @@
 
 ### Changed
 
+- Airburst opening blasts now damage nearby blocks with CBC armor-aware resistance (power 1/1.5/2), while using a smaller independent flash/smoke presentation. Native sparks and small CBC smoke puffs supplement material impacts without changing fragment count, speed, damage or range.
+
+- FLAK proximity detonations now use the fuze's actual detonation point across rocket sizes. Opening flashes follow the authoritative CBC explosion, large shells reject repeated detonation, and fragment impacts reuse CBC material effects with bounded client audio.
+- Airburst now enforces caliber-specific 5/10/20-block traveled-distance limits, spends fragment energy on cover, scales residual entity damage, and synchronizes penetration/termination changes promptly.
+- FLAK uses a compact CBC opening burst, layered CBC audio, size-scaled smoke and short visible tracers. Small/medium/large bursts contain 32/64/160 fragments (double with two payloads), at 18 blocks/tick in a 22-degree half-angle cone. Fragments respect armor and break vulnerable materials more effectively; spawn data fixes missing initial client fragments.
+
 - Removed the experimental thermobaric rocket, warhead and all associated content.
 
 - Removed all AP rockets without compensation; retained hidden legacy IDs for

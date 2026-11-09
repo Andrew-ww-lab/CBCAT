@@ -1,0 +1,15 @@
+{
+  "entity_damage": 10,
+  "durability_mass": 1.25,
+  "renders_invulnerable": false,
+  "ignores_invulnerability": true,
+  "ignores_entity_armor": false,
+  "gravity": -0.025,
+  "drag": 0.005,
+  "quadratic_drag": false,
+  "knockback": 0.025,
+  "lifetime": 12,
+  "penetration": 2.0,
+  "toughness": 1.0,
+  "deflection": 0
+}

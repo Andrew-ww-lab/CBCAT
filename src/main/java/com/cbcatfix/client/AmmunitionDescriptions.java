@@ -49,7 +49,7 @@ public final class AmmunitionDescriptions {
 
     public static String rocketProfile(net.minecraft.world.item.ItemStack stack) {
         String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        if (path.startsWith("medium_flak_rocket") || path.startsWith("big_flak_rocket")) return "airburst";
+        if (path.startsWith("flak_rocket") || path.startsWith("medium_flak_rocket") || path.startsWith("big_flak_rocket")) return "airburst";
         for (String profile : List.of("cluster", "heat", "hef", "hei", "flak", "smoke", "he", "ap"))
             if (path.startsWith(profile + "_rocket") || path.contains("_" + profile + "_rocket")) return profile;
         return "rocket";

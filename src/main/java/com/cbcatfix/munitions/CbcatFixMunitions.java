@@ -21,6 +21,8 @@ public class CbcatFixMunitions {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, com.cbcatfix.CbcatFix.MOD_ID);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, com.cbcatfix.CbcatFix.MOD_ID);
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, com.cbcatfix.CbcatFix.MOD_ID);
+    public static final DeferredHolder<EntityType<?>, EntityType<FlakFragmentBurst>> FLAK_FRAGMENT_BURST = ENTITY_TYPES.register("flak_fragment_burst",
+        () -> EntityType.Builder.<FlakFragmentBurst>of(FlakFragmentBurst::new, MobCategory.MISC).sized(0.2f, 0.2f).fireImmune().clientTrackingRange(16).updateInterval(1).build("flak_fragment_burst"));
     public static final DeferredHolder<EntityType<?>, EntityType<HeavyFlakProjectile>> HEAVY_FLAK_PROJECTILE = ENTITY_TYPES.register("ha_flak_projectile",
         () -> EntityType.Builder.<HeavyFlakProjectile>of(HeavyFlakProjectile::new, MobCategory.MISC).sized(0.2f, 0.2f).fireImmune().clientTrackingRange(16).updateInterval(1).build("ha_flak_projectile"));
     public static final DeferredHolder<Item, HeavyFlakProjectileItem> HEAVY_FLAK_ITEM = ITEMS.register("ha_flak_item", () -> new HeavyFlakProjectileItem(new Item.Properties()));
@@ -234,6 +236,7 @@ public class CbcatFixMunitions {
 
     private static void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            MunitionPropertiesHandler.registerProjectileHandler(FLAK_FRAGMENT_BURST.get(), CBCMunitionPropertiesHandlers.PROJECTILE_BURST);
             MunitionPropertiesHandler.registerProjectileHandler(HEAVY_FLAK_PROJECTILE.get(), CBCMunitionPropertiesHandlers.INERT_AUTOCANNON_PROJECTILE);
             MunitionPropertiesHandler.registerProjectileHandler(FLAK_SHELL_PROJECTILE.get(), CBCMunitionPropertiesHandlers.COMMON_SHELL_BIG_CANNON_PROJECTILE);
             MunitionPropertiesHandler.registerProjectileHandler(HEAVY_HE_SHELL_PROJECTILE.get(), CBCMunitionPropertiesHandlers.COMMON_SHELL_BIG_CANNON_PROJECTILE);

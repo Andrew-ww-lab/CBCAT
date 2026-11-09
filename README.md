@@ -34,8 +34,10 @@ profiles because its Radars adapter uses an incompatible API.
   AP cannon and autocannon ammunition remain available.
 - Heavy-autocannon FLAK shells and Medium FLAK rockets share a forward airburst.
   Large FLAK uses the same cone with more fragments. Fuzes control detonation;
-  default counts are 24/75, doubled by two rocket payloads. Fragment speed is
-  8 blocks/tick inside a 22-degree half-angle cone, independent of carrier speed.
+  default counts are 64/160 (32 for small rockets), doubled by two rocket payloads. Fragment speed is
+  18 blocks/tick inside a 22-degree half-angle cone, independent of carrier speed.
+  Small/medium/large fragments travel at most 5/10/20 blocks; cover consumes their momentum and reduces
+  damage behind it. Strong CBC armor stops them.
 - Cluster rockets release submunitions in an 8-degree half-angle cone, at up to
   4 blocks/tick, with a 600-tick lifetime. Their configured fuzes still apply.
 - Maximum launcher length, including the breech: Small 3, Medium 5, Large 8 blocks.

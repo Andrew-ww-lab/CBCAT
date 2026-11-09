@@ -64,9 +64,13 @@
     "RocketGroundPlacementMixin",
     "RocketItemStackSizeMixin",
     "RocketDetonationInvoker",
-    "RocketDetonationGuardMixin"
+    "RocketDetonationGuardMixin",
+    "FlakRocketClipPositionMixin",
+    "FlakBurstChunkloadingMixin"
   ],
   "client": [
+    "FlakImpactFeedbackMixin",
+    "FlakImpactSoundMixin",
     "ClusterVisualAccessor",
     "ClusterProjectileVisualMixin",
     "LauncherGogglesTargetMixin",

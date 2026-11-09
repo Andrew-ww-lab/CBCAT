@@ -42,7 +42,7 @@ public final class CbcatFixConfig {
 
     public static final ModConfigSpec.DoubleValue HEAVY_HE_BLOCK_POWER = effectSetting("fix.bigCannon.heavyHe", "blockExplosionPower", BalanceDefaults.HEAVY_HE_BLOCK_POWER, 0, 32);
     public static final ModConfigSpec.DoubleValue HEAVY_HE_ENTITY_POWER = effectSetting("fix.bigCannon.heavyHe", "entityExplosionPower", BalanceDefaults.HEAVY_HE_ENTITY_POWER, 0, 32);
-    public static final ModConfigSpec.IntValue FLAK_FRAGMENT_COUNT = intEffectSetting("fix.bigCannon.flak", "fragmentCount", 75, 0, 512);
+    public static final ModConfigSpec.IntValue FLAK_FRAGMENT_COUNT = intEffectSetting("fix.bigCannon.flak", "fragmentCount", 160, 0, 512);
     public static final ModConfigSpec.DoubleValue FLAK_ENTITY_POWER = effectSetting("fix.bigCannon.flak", "entityExplosionPower", BalanceDefaults.FLAK_ENTITY_POWER, 0, 32);
     public static final ModConfigSpec.DoubleValue HEAVY_HE_MAX_SPEED = effectSetting("fix.bigCannon.heavyHe", "maximumSpeedBlocksPerTick", BalanceDefaults.HEAVY_HE_MAX_SPEED, 0.1, 20);
     public static final ModConfigSpec.DoubleValue AUTOCANNON_HE_EXPLOSION_SCALE = effectSetting("cbcAt.autocannon.he", "cbcFlakExplosionScale", BalanceDefaults.AUTOCANNON_HE_EXPLOSION_SCALE, 0, 10);
@@ -82,11 +82,24 @@ public final class CbcatFixConfig {
     public static final ModConfigSpec.DoubleValue CLUSTER_ROCKET_CONE = effectSetting("fix.rockets.cluster", "releaseConeHalfAngleDegrees", 8, 0, 45);
 
     public static final MunitionSettings HEAVY_AUTOCANNON_FLAK = munitionSettings("fix.heavyAutocannon.flak", BalanceDefaults.HEAVY_AUTOCANNON_HE);
-    public static final ModConfigSpec.IntValue HEAVY_FLAK_FRAGMENT_COUNT = intEffectSetting("fix.heavyAutocannon.flak", "fragmentCount", 24, 0, 256);
+    public static final ModConfigSpec.IntValue HEAVY_FLAK_FRAGMENT_COUNT = intEffectSetting("fix.heavyAutocannon.flak", "fragmentCount", 64, 0, 256);
     public static final ModConfigSpec.DoubleValue HEAVY_FLAK_ENTITY_POWER = effectSetting("fix.heavyAutocannon.flak", "entityExplosionPower", 1, 0, 32);
+    public static final ModConfigSpec.DoubleValue SMALL_FLAK_BLOCK_POWER = effectSetting("fix.flakAirburst", "smallBlockExplosionPower", 1, 0, 8);
+    public static final ModConfigSpec.DoubleValue MEDIUM_FLAK_BLOCK_POWER = effectSetting("fix.flakAirburst", "mediumBlockExplosionPower", 1.5, 0, 8);
+    public static final ModConfigSpec.DoubleValue LARGE_FLAK_BLOCK_POWER = effectSetting("fix.flakAirburst", "largeBlockExplosionPower", 2, 0, 8);
     public static final ModConfigSpec.DoubleValue FLAK_CONE = effectSetting("fix.flakAirburst", "coneHalfAngleDegrees", 22, 0, 85);
-    public static final ModConfigSpec.DoubleValue FLAK_FRAGMENT_SPEED = effectSetting("fix.flakAirburst", "fragmentSpeed", 8, 0.1, 20);
+    public static final ModConfigSpec.DoubleValue FLAK_FRAGMENT_SPEED = effectSetting("fix.flakAirburst", "fragmentSpeed", 18, 0.1, 20);
+    public static final ModConfigSpec.DoubleValue SMALL_FLAK_MAX_DISTANCE = effectSetting("fix.flakAirburst", "smallMaximumTravelDistance", 5, 1, 512);
+    public static final ModConfigSpec.DoubleValue MEDIUM_FLAK_MAX_DISTANCE = effectSetting("fix.flakAirburst", "mediumMaximumTravelDistance", 10, 1, 512);
+    public static final ModConfigSpec.DoubleValue LARGE_FLAK_MAX_DISTANCE = effectSetting("fix.flakAirburst", "largeMaximumTravelDistance", 20, 1, 512);
+    public static final ModConfigSpec.DoubleValue FLAK_ENERGY_LOSS = effectSetting("fix.flakAirburst", "penetrationEnergyLossMultiplier", 3, 1, 16);
+    public static final ModConfigSpec.DoubleValue FLAK_MIN_ENERGY = effectSetting("fix.flakAirburst", "minimumEnergyFraction", 0.1, 0.001, 1);
+    public static final ModConfigSpec.DoubleValue FLAK_STRONG_ARMOR = effectSetting("fix.flakAirburst", "stoppingArmorToughness", 8, 0.1, 1000);
+    public static final ModConfigSpec.DoubleValue FLAK_ARMOR_TRANSFER = effectSetting("fix.flakAirburst", "strongArmorDamageTransfer", 0.1, 0, 1);
 
+
+    public static final ModConfigSpec.IntValue SMALL_FLAK_FRAGMENT_COUNT = intEffectSetting("fix.smallFlak", "fragmentCount", 32, 0, 256);
+    public static final ModConfigSpec.DoubleValue SMALL_FLAK_ENTITY_POWER = effectSetting("fix.smallFlak", "entityExplosionPower", 0.5, 0, 32);
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private static ModConfigSpec.DoubleValue gameplay(String category, String name, double initial, double min, double max, String comment) {

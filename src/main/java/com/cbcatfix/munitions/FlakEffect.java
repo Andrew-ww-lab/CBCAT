@@ -2,14 +2,11 @@ package com.cbcatfix.munitions;
 
 import com.cbcatfix.config.CbcatFixConfig;
 import net.minecraft.core.Position;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 import rbasamoyai.createbigcannons.CreateBigCannons;
 import rbasamoyai.createbigcannons.config.CBCConfigs;
-import rbasamoyai.createbigcannons.index.CBCEntityTypes;
 import rbasamoyai.createbigcannons.munitions.AbstractCannonProjectile;
-import rbasamoyai.createbigcannons.munitions.ShellExplosion;
 
 /** Fuze-triggered forward airburst, shared by shells and their rocket carriers. */
 public final class FlakEffect {
@@ -17,12 +14,17 @@ public final class FlakEffect {
 
     public static void detonate(AbstractCannonProjectile source, Position pos, int payloadCount) {
         int count = CbcatFixConfig.value(CbcatFixConfig.FLAK_FRAGMENT_COUNT);
-        release(source, pos, payloadCount, count, CbcatFixConfig.value(CbcatFixConfig.FLAK_ENTITY_POWER).floatValue());
+        release(source, pos, payloadCount, count, CbcatFixConfig.value(CbcatFixConfig.FLAK_ENTITY_POWER).floatValue(), CbcatFixConfig.value(CbcatFixConfig.LARGE_FLAK_MAX_DISTANCE), CbcatFixConfig.value(CbcatFixConfig.LARGE_FLAK_BLOCK_POWER).floatValue());
     }
 
     public static void detonateHeavyAutocannon(AbstractCannonProjectile source, Position pos, int payloadCount) {
         release(source, pos, payloadCount, CbcatFixConfig.value(CbcatFixConfig.HEAVY_FLAK_FRAGMENT_COUNT),
-            CbcatFixConfig.value(CbcatFixConfig.HEAVY_FLAK_ENTITY_POWER).floatValue());
+            CbcatFixConfig.value(CbcatFixConfig.HEAVY_FLAK_ENTITY_POWER).floatValue(), CbcatFixConfig.value(CbcatFixConfig.MEDIUM_FLAK_MAX_DISTANCE), CbcatFixConfig.value(CbcatFixConfig.MEDIUM_FLAK_BLOCK_POWER).floatValue());
+    }
+
+    public static void detonateSmall(AbstractCannonProjectile source, Position pos, int payloadCount) {
+        release(source, pos, payloadCount, CbcatFixConfig.value(CbcatFixConfig.SMALL_FLAK_FRAGMENT_COUNT),
+            CbcatFixConfig.value(CbcatFixConfig.SMALL_FLAK_ENTITY_POWER).floatValue(), CbcatFixConfig.value(CbcatFixConfig.SMALL_FLAK_MAX_DISTANCE), CbcatFixConfig.value(CbcatFixConfig.SMALL_FLAK_BLOCK_POWER).floatValue());
     }
 
     /** Uniform solid-angle sample; launch speed does not magnify fragment speed or cone. */
@@ -38,25 +40,28 @@ public final class FlakEffect {
             .add(up.scale(sine * Math.sin(angle))).scale(CbcatFixConfig.value(CbcatFixConfig.FLAK_FRAGMENT_SPEED));
     }
 
-    private static void release(AbstractCannonProjectile source, Position pos, int payloadCount, int count, float power) {
+    private static void release(AbstractCannonProjectile source, Position pos, int payloadCount, int count, float power, double maximumDistance, float blockPower) {
         if (!(source.level() instanceof ServerLevel level)) return;
+        Vec3 direction = source.getDeltaMovement();
+        if (direction.lengthSqr() < 1e-8) direction = source.getOrientation();
         // The opening charge is local; the forward CBC fragments provide the main effect.
-        CreateBigCannons.handleCustomExplosion(level, new ShellExplosion(level, source,
-            source.indirectArtilleryFire(false), pos.x(), pos.y(), pos.z(), 0, power * com.cbcatfix.rocket.RocketBalance.payloadScale(payloadCount),
-            false, CBCConfigs.server().munitions.damageRestriction.get().explosiveInteraction()));
-        var burst = CBCEntityTypes.SHRAPNEL_BURST.get().create(level);
+        var explosion = new AirburstExplosion(level, source, source.indirectArtilleryFire(false),
+            pos.x(), pos.y(), pos.z(), blockPower * com.cbcatfix.rocket.RocketBalance.payloadScale(payloadCount), power * com.cbcatfix.rocket.RocketBalance.payloadScale(payloadCount),
+            CBCConfigs.server().munitions.damageRestriction.get().explosiveInteraction());
+        CreateBigCannons.handleCustomExplosion(level, explosion);
+        if (!explosion.wasExecuted()) return; // Respect native explosion cancellation for the whole payload.
+        var burst = CbcatFixMunitions.FLAK_FRAGMENT_BURST.get().create(level);
         if (burst != null) {
             burst.setPos(pos.x(), pos.y(), pos.z());
-            Vec3 direction = source.getDeltaMovement();
-            if (direction.lengthSqr() < 1e-8) direction = source.getOrientation();
-            var random = level.getRandom();
-            for (int i = 0; i < count * Math.clamp(payloadCount, 1, 2); i++) {
-                Vec3 velocity = fragmentVelocity(direction, random.nextDouble(), random.nextDouble());
+            burst.setMaximumTravelDistance(maximumDistance);
+            int total = count * Math.clamp(payloadCount, 1, 2);
+            double phase = level.getRandom().nextDouble();
+            for (int i = 0; i < total; i++) {
+                Vec3 velocity = fragmentVelocity(direction, (i + 0.5) / total,
+                    (phase + i * 0.6180339887498949) % 1);
                 burst.addSubProjectile(0, 0, 0, velocity.x, velocity.y, velocity.z);
             }
             level.addFreshEntity(burst);
         }
-        level.sendParticles(ParticleTypes.EXPLOSION, pos.x(), pos.y(), pos.z(), 1, 0, 0, 0, 0);
-        level.sendParticles(ParticleTypes.SMOKE, pos.x(), pos.y(), pos.z(), 12, 0.2, 0.2, 0.2, 0.02);
     }
 }

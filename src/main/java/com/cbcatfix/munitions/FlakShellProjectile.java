@@ -23,12 +23,15 @@ import rbasamoyai.createbigcannons.munitions.config.components.EntityDamagePrope
 import com.cbcatfix.config.CbcatFixConfig;
 
 public class FlakShellProjectile extends FuzedBigCannonProjectile {
+    private boolean detonated;
     public FlakShellProjectile(EntityType<? extends FlakShellProjectile> type, Level level) {
         super(type, level);
     }
 
     @Override
     protected void detonate(Position pos) {
+        if (level().isClientSide() || detonated) return;
+        detonated = true;
         FlakEffect.detonate(this, pos, 1);
     }
 
