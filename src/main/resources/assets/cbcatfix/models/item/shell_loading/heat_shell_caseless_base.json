@@ -1,0 +1,12 @@
+{
+  "parent": "cbcatfix:item/heat_shell_base_fuze",
+  "loader": "neoforge:composite",
+  "children": {
+    "shell": {
+      "parent": "cbcatfix:item/heat_shell_base_fuze"
+    },
+    "loading": {
+      "parent": "cbcatfix:block/shell_loading/caseless_wrap"
+    }
+  }
+}

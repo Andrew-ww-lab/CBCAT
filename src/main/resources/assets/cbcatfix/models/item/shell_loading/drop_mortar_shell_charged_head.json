@@ -1,0 +1,12 @@
+{
+  "parent": "createbigcannons:block/drop_mortar_shell_head_fuze",
+  "loader": "neoforge:composite",
+  "children": {
+    "shell": {
+      "parent": "createbigcannons:block/drop_mortar_shell_head_fuze"
+    },
+    "loading": {
+      "parent": "cbcatfix:block/shell_loading/mortar_charged_wrap"
+    }
+  }
+}

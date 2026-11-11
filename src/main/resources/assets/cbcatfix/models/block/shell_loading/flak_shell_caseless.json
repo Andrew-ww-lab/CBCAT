@@ -1,0 +1,12 @@
+{
+  "parent": "cbcatfix:block/flak_shell",
+  "loader": "neoforge:composite",
+  "children": {
+    "shell": {
+      "parent": "cbcatfix:block/flak_shell"
+    },
+    "loading": {
+      "parent": "cbcatfix:block/shell_loading/caseless_wrap"
+    }
+  }
+}

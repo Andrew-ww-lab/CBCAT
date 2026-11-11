@@ -35,6 +35,7 @@ public class CbcatFix {
         initializeCbcatRecipeSerializers();
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, com.cbcatfix.config.CbcatFixConfig.SPEC);
         SOUNDS.register(modEventBus);
+        com.cbcatfix.munitions.loading.ShellLoadingBlocks.register(modEventBus);
         com.cbcatfix.rocket.RocketArmPoint.register(modEventBus);
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->
             event.enqueueWork(com.cbcatfix.rocket.LauncherTransfer::verifyIntegration));
@@ -59,6 +60,7 @@ public class CbcatFix {
         });
 
         modEventBus.addListener(EventPriority.LOWEST, this::onBuildCreativeTabContents);
+        modEventBus.addListener(EventPriority.LOWEST, com.cbcatfix.munitions.loading.ShellLoading::creative);
 
     }
 
@@ -84,6 +86,7 @@ public class CbcatFix {
         ordered.add(com.cbcatfix.munitions.CbcatFixMunitions.BIG_ROCKET_RAIL_BREECH_ITEM.get().getDefaultInstance());
         ordered.add(com.cbcatfix.munitions.CbcatFixMunitions.BIG_ROCKET_RAIL_ITEM.get().getDefaultInstance());
         addBalancedRocketVariants(ordered);
+        ordered.addAll(com.cbcatfix.munitions.ClusterPayload.catalogShells());
         ordered.add(com.cbcatfix.munitions.CbcatFixMunitions.FLAK_SHELL_ITEM.get().getDefaultInstance());
         ordered.add(com.cbcatfix.munitions.CbcatFixMunitions.HEAVY_HE_SHELL_ITEM.get().getDefaultInstance());
         ordered.add(com.cbcatfix.munitions.CbcatFixMunitions.HEAT_SHELL_ITEM.get().getDefaultInstance());

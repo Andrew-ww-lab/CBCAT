@@ -1,0 +1,17 @@
+{
+  "parent": "createbigcannons:block/ap_shot",
+  "overrides": [
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 1
+      },
+      "model": "cbc_at:item/armor_piercing_cartridge"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 2
+      },
+      "model": "cbc_at:item/armor_piercing_caseless"
+    }
+  ]
+}

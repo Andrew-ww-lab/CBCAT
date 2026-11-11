@@ -1,0 +1,12 @@
+{
+  "parent": "createbigcannons:block/mortar_stone",
+  "loader": "neoforge:composite",
+  "children": {
+    "shell": {
+      "parent": "createbigcannons:block/mortar_stone"
+    },
+    "loading": {
+      "parent": "cbcatfix:block/shell_loading/charged_wrap"
+    }
+  }
+}

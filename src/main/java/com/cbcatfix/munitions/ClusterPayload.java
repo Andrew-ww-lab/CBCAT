@@ -29,6 +29,22 @@ public final class ClusterPayload {
         return variants;
     }
 
+    public static java.util.List<ItemStack> catalogShells() {
+        var result = new ArrayList<ItemStack>();
+        for (var block : java.util.List.of(com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK,
+                com.dsvv.cbcat.registry.BlockRegister.CLUSTER_CARTRIDGE_BLOCK,
+                com.dsvv.cbcat.registry.BlockRegister.CLUSTER_CASELESS_BLOCK)) {
+            for (String type : java.util.List.of("tooltip.cbc_at.ha_he", "tooltip.cbc_at.ha_hef", "tooltip.cbc_at.ha_heat", "tooltip.cbc_at.ha_smoke")) {
+                var stack = block.asStack();
+                stack.set(DataComponentRegistry.CLUSTER_PROJECTILE, type);
+                stack.set(DataComponentRegistry.CLUSTER_FUZES, ItemContainerContents.fromItems(java.util.Collections.nCopies(8,
+                    new ItemStack(rbasamoyai.createbigcannons.index.CBCItems.IMPACT_FUZE.get()))));
+                result.add(com.cbcatfix.munitions.loading.ShellLoading.normalize(stack));
+            }
+        }
+        return result;
+    }
+
     public static boolean isAssembly(ItemStack result) {
         return result.is(com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK.asItem());
     }
@@ -50,7 +66,7 @@ public final class ClusterPayload {
     }
 
     public static ItemStack[] normalizeFuzes(ItemStack[] previous) {
-        int count = com.cbcatfix.config.CbcatFixConfig.value(com.cbcatfix.config.CbcatFixConfig.CLUSTER_SUBMUNITION_COUNT);
+        int count = SUBMUNITION_COUNT;
         if (previous.length == count) return previous;
         var fuzes = new ItemStack[count];
         for (int slot = 0; slot < fuzes.length; slot++) {

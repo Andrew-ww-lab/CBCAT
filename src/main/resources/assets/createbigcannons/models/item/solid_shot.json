@@ -1,0 +1,17 @@
+{
+  "parent": "createbigcannons:block/solid_shot",
+  "overrides": [
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 1
+      },
+      "model": "cbc_at:item/solid_cartridge"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 2
+      },
+      "model": "cbc_at:item/solid_caseless"
+    }
+  ]
+}

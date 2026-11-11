@@ -4,8 +4,8 @@
   "cbcatfix.ponder.rocket_payloads.text_2": "Кластерна ракета зберігає вибрані суббоєприпаси та їхні підривники. Один заряд випускає 8, два однакові заряди — 16 суббоєприпасів.",
   "tooltip.cbcatfix.ammo.summary.rocket_cluster": "Випускає вибрані суббоєприпаси: 8 або 16 із подвійним зарядом.",
   "tooltip.cbcatfix.cluster.release": "Час життя суббоєприпасів: до %s с; конус розльоту: %s градусів",
-  "item.cbcatfix.big_cluster_rocket_double_payload": "Велика кластерна ракета - Подвійний заряд",
-  "item.cbcatfix.big_cluster_rocket_double_fuel": "Велика кластерна ракета - Подвійне паливо",
+  "item.cbcatfix.big_cluster_rocket_double_payload": "Велика кластерна ракета",
+  "item.cbcatfix.big_cluster_rocket_double_fuel": "Велика кластерна ракета",
   "item.cbcatfix.big_cluster_rocket": "Велика кластерна ракета",
   "item.cbcatfix.big_flak_rocket": "Велика FLAK-ракета",
   "item.cbcatfix.big_flak_rocket_double_fuel": "Велика FLAK-ракета - Подвійне паливо",
@@ -218,5 +218,7 @@
   "tooltip.cbcatfix.ammo.summary.rocket_airburst": "Ракета із зенітною осколковою бойовою частиною.",
   "tooltip.cbcatfix.ammo.behavior.airburst": "Підривник запускає _спрямований уперед конус уламків_. Основна дія — уламкова; заряд розкриття не руйнує блоки вибухом.",
   "entity.cbcatfix.ha_flak_projectile": "FLAK-снаряд важкої автогармати",
-  "entity.cbcatfix.medium_flak_rocket": "Середня FLAK-ракета"
+  "entity.cbcatfix.medium_flak_rocket": "Середня FLAK-ракета",
+  "tooltip.cbcatfix.shell_loading.charged": "Спорядження: Charged",
+  "tooltip.cbcatfix.shell_loading.caseless": "Спорядження: Caseless"
 }

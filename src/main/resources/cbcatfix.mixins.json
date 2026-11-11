@@ -66,7 +66,12 @@
     "RocketDetonationInvoker",
     "RocketDetonationGuardMixin",
     "FlakRocketClipPositionMixin",
-    "FlakBurstChunkloadingMixin"
+    "FlakBurstChunkloadingMixin",
+    "AmmunitionCreatorModMixin",
+    "ShellLoadingRecipeMixin",
+    "ShellLoadingProjectileMixin",
+    "ShellLoadingPlacementMixin",
+    "ShellLoadingDropsMixin"
   ],
   "client": [
     "FlakImpactFeedbackMixin",
@@ -85,7 +90,8 @@
     "RocketItemTooltipMixin",
     "FuzeSelectionHandlerMixin",
     "RocketSectionCrackMixin",
-    "FuzedBlockEntityRendererMixin"
+    "FuzedBlockEntityRendererMixin",
+    "ClusterDescriptionMixin"
   ],
   "server": [],
   "injectors": {

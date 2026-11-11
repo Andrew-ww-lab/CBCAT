@@ -1,0 +1,4 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:false"}],
+  "type": "cbc_at:caseless_munition_assembly"
+}

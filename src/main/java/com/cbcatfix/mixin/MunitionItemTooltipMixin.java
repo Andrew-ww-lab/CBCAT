@@ -38,15 +38,6 @@ public class MunitionItemTooltipMixin {
     ) {
         ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (itemId.getNamespace().equals("cbc_at") && List.of("cluster", "cluster_cartridge", "cluster_caseless").contains(itemId.getPath())) {
-            cbcatfix$addHoldShift(Screen.hasShiftDown(), tooltip);
-            if (Screen.hasShiftDown()) {
-                com.cbcatfix.client.AmmunitionDescriptions.append(tooltip, "cluster", false);
-                String payload = stack.get(com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_PROJECTILE);
-                if (payload != null) cbcatfix$addSpecification(tooltip, "tooltip.cbcatfix.cluster.payload", Component.translatable(payload));
-                cbcatfix$addSpecification(tooltip, "tooltip.cbcatfix.cluster.count", Component.literal(Integer.toString(com.cbcatfix.munitions.ClusterPayload.SUBMUNITION_COUNT)));
-                for (String detail : List.of("main_fuze", "secondary_fuzes"))
-                    com.cbcatfix.client.AmmunitionDescriptions.text(tooltip, "tooltip.cbcatfix.cluster." + detail, 1);
-            }
             return;
         }
         String profile = com.cbcatfix.client.AmmunitionDescriptions.munitionProfile(itemId);

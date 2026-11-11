@@ -1,0 +1,68 @@
+{
+  "textures": {
+    "wrap": "cbc_at:block/projectile_cartridge/solid_shot_caseless_side",
+    "bottom": "cbc_at:block/projectile_cartridge/caseless_bottom",
+    "particle": "#wrap"
+  },
+  "elements": [
+    {
+      "from": [
+        2.99,
+        -0.01,
+        2.99
+      ],
+      "to": [
+        13.01,
+        6,
+        13.01
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            10,
+            13,
+            16
+          ],
+          "texture": "#wrap"
+        },
+        "east": {
+          "uv": [
+            3,
+            10,
+            13,
+            16
+          ],
+          "texture": "#wrap"
+        },
+        "south": {
+          "uv": [
+            3,
+            10,
+            13,
+            16
+          ],
+          "texture": "#wrap"
+        },
+        "west": {
+          "uv": [
+            3,
+            10,
+            13,
+            16
+          ],
+          "texture": "#wrap"
+        },
+        "down": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#bottom"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "parent": "createbigcannons:block/mortar_stone",
+  "overrides": [
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 1
+      },
+      "model": "cbcatfix:block/shell_loading/mortar_stone_charged"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 2
+      },
+      "model": "cbcatfix:block/shell_loading/mortar_stone_caseless"
+    }
+  ]
+}

@@ -39,6 +39,7 @@ public final class PayloadChecks {
   var server=event.getServer();
   try {
    var level=server.overworld();
+   checks+=ShellLoadingChecks.run(level);
    net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(),true,level.registryAccess());
    checks++;
    require(new ItemStack(com.dsvv.cbcat.registry.ItemRegister.AP_ROCKET_ITEM.get()).isEmpty(), "old small AP is empty");

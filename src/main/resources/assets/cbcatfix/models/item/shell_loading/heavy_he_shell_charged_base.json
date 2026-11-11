@@ -1,0 +1,12 @@
+{
+  "parent": "cbcatfix:item/heavy_he_shell_base_fuze",
+  "loader": "neoforge:composite",
+  "children": {
+    "shell": {
+      "parent": "cbcatfix:item/heavy_he_shell_base_fuze"
+    },
+    "loading": {
+      "parent": "cbcatfix:block/shell_loading/charged_wrap"
+    }
+  }
+}

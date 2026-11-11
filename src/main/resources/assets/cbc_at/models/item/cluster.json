@@ -1,29 +1,97 @@
 {
-    "parent":  "cbcatfix:item/cluster_empty",
-    "overrides":  [
-                      {
-                          "predicate":  {
-                                            "cbcatfix:cluster_payload":  1
-                                        },
-                          "model":  "cbcatfix:item/cluster_he"
-                      },
-                      {
-                          "predicate":  {
-                                            "cbcatfix:cluster_payload":  2
-                                        },
-                          "model":  "cbcatfix:item/cluster_hef"
-                      },
-                      {
-                          "predicate":  {
-                                            "cbcatfix:cluster_payload":  3
-                                        },
-                          "model":  "cbcatfix:item/cluster_heat"
-                      },
-                      {
-                          "predicate":  {
-                                            "cbcatfix:cluster_payload":  4
-                                        },
-                          "model":  "cbcatfix:item/cluster_smoke"
-                      }
-                  ]
+  "parent": "cbcatfix:item/cluster_empty",
+  "overrides": [
+    {
+      "predicate": {
+        "cbcatfix:cluster_payload": 1
+      },
+      "model": "cbcatfix:item/cluster_he"
+    },
+    {
+      "predicate": {
+        "cbcatfix:cluster_payload": 2
+      },
+      "model": "cbcatfix:item/cluster_hef"
+    },
+    {
+      "predicate": {
+        "cbcatfix:cluster_payload": 3
+      },
+      "model": "cbcatfix:item/cluster_heat"
+    },
+    {
+      "predicate": {
+        "cbcatfix:cluster_payload": 4
+      },
+      "model": "cbcatfix:item/cluster_smoke"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 1
+      },
+      "model": "cbcatfix:item/cluster_cartridge_empty"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 1,
+        "cbcatfix:cluster_payload": 1
+      },
+      "model": "cbcatfix:item/cluster_cartridge_he"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 1,
+        "cbcatfix:cluster_payload": 2
+      },
+      "model": "cbcatfix:item/cluster_cartridge_hef"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 1,
+        "cbcatfix:cluster_payload": 3
+      },
+      "model": "cbcatfix:item/cluster_cartridge_heat"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 1,
+        "cbcatfix:cluster_payload": 4
+      },
+      "model": "cbcatfix:item/cluster_cartridge_smoke"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 2
+      },
+      "model": "cbcatfix:item/cluster_caseless_empty"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 2,
+        "cbcatfix:cluster_payload": 1
+      },
+      "model": "cbcatfix:item/cluster_caseless_he"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 2,
+        "cbcatfix:cluster_payload": 2
+      },
+      "model": "cbcatfix:item/cluster_caseless_hef"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 2,
+        "cbcatfix:cluster_payload": 3
+      },
+      "model": "cbcatfix:item/cluster_caseless_heat"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 2,
+        "cbcatfix:cluster_payload": 4
+      },
+      "model": "cbcatfix:item/cluster_caseless_smoke"
+    }
+  ]
 }

@@ -1,0 +1,9 @@
+{
+  "parent": "createbigcannons:block/projectile_block_fuze_base",
+  "textures": {
+    "top": "cbc_at:block/projectile_cartridge/smoke_shell_top",
+    "side": "cbc_at:block/projectile_cartridge/smoke_shell_side",
+    "bottom": "cbc_at:block/projectile_cartridge/cartridge_bottom",
+    "particle": "#side"
+  }
+}

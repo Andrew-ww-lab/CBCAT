@@ -73,7 +73,7 @@ public final class CbcatFixConfig {
     public static final ModConfigSpec.DoubleValue SEEKER_HALF_ANGLE = gameplay("rockets.guidance", "seekerHalfAngleDegrees", BalanceDefaults.SEEKER_HALF_ANGLE, 1, 85, "Half-angle of the seeker's forward detection cone.");
     public static final ModConfigSpec.DoubleValue TURN_RATE_MULTIPLIER = gameplay("rockets.guidance", "turnRateMultiplier", BalanceDefaults.NEUTRAL_MULTIPLIER, 0, 4, "Multiplier before speed/mass steering inertia; effective cap 45 degrees/tick.");
     public static final ModConfigSpec.DoubleValue INHERITED_VELOCITY_MULTIPLIER = gameplay("compat.sable", "inheritedVelocityMultiplier", BalanceDefaults.NEUTRAL_MULTIPLIER, 0, 2, "Fraction of native Sable velocity inherited at rocket launch; Sable remains optional.");
-    public static final ModConfigSpec.IntValue CLUSTER_SUBMUNITION_COUNT = intEffectSetting("cbcAt.bigCannon.cluster", "submunitionCount", BalanceDefaults.CLUSTER_RECIPE_COUNT, 1, 64);
+    public static final ModConfigSpec.IntValue CLUSTER_SUBMUNITION_COUNT = intEffectSetting("cbcAt.bigCannon.cluster", "submunitionCount", BalanceDefaults.CLUSTER_RECIPE_COUNT, 8, 8);
 
     public static final ModConfigSpec.DoubleValue LIGHTWEIGHT_SPEED_MULTIPLIER = gameplay("rockets.physics", "lightweightSpeedMultiplier", BalanceDefaults.LIGHTWEIGHT_SPEED_MULTIPLIER, 1, 1.5, "Lightweight powered speed advantage; same 20 blocks/tick powered ceiling applies.");
     public static final ModConfigSpec.IntValue CLUSTER_ROCKET_LIFETIME = intEffectSetting("fix.rockets.cluster", "submunitionLifetimeTicks", 600, 1, 12000);
@@ -323,7 +323,7 @@ public final class CbcatFixConfig {
             case "cbcFlakFragmentSpreadScale" -> "Multiplier applied to the CBC flak fragment spread.";
             case "smokeDurationScale" -> "Multiplier applied to native smoke lifetime.";
             case "smokeSizeScale" -> "Multiplier applied to native smoke size.";
-            case "submunitionCount" -> "Emitted cluster submunitions; crafting still consumes eight parts. Fuzes repeat in assembly order.";
+            case "submunitionCount" -> "Cluster shells contain exactly eight submunitions. Rockets release eight or sixteen.";
             case "submunitionLifetimeTicks" -> "Maximum emitted submunition lifetime in ticks (20 ticks per second).";
             case "submunitionSpeedScale" -> "Multiplier applied to native cluster release speed.";
             case "submunitionInaccuracyDegrees" -> "Native shoot inaccuracy parameter for cluster release; larger values widen the spread.";

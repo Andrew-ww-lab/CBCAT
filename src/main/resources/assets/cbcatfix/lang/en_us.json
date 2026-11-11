@@ -4,8 +4,8 @@
   "cbcatfix.ponder.rocket_payloads.text_2": "Cluster rockets preserve the chosen cluster payload and its submunition fuzes. One payload releases 8 parts; two matching payloads release 16.",
   "tooltip.cbcatfix.ammo.summary.rocket_cluster": "Releases the selected cluster submunitions: 8 normally, 16 with double payload.",
   "tooltip.cbcatfix.cluster.release": "Submunition lifetime: up to %s s; release cone: %s degrees",
-  "item.cbcatfix.big_cluster_rocket_double_payload": "Large Cluster Rocket - Double payload",
-  "item.cbcatfix.big_cluster_rocket_double_fuel": "Large Cluster Rocket - Double fuel",
+  "item.cbcatfix.big_cluster_rocket_double_payload": "Large Cluster Rocket",
+  "item.cbcatfix.big_cluster_rocket_double_fuel": "Large Cluster Rocket",
   "item.cbcatfix.big_cluster_rocket": "Large Cluster Rocket",
   "item.cbcatfix.big_flak_rocket": "Large FLAK Rocket",
   "item.cbcatfix.big_flak_rocket_double_fuel": "Large FLAK Rocket - Double fuel",
@@ -216,5 +216,7 @@
   "tooltip.cbcatfix.ammo.summary.rocket_airburst": "A rocket carrying an anti-air fragmentation warhead.",
   "tooltip.cbcatfix.ammo.behavior.airburst": "The fuze releases a _forward cone of fragments_. Fragments provide the main effect; the opening blast does not destroy blocks.",
   "entity.cbcatfix.ha_flak_projectile": "Heavy Autocannon FLAK Projectile",
-  "entity.cbcatfix.medium_flak_rocket": "Medium FLAK Rocket"
+  "entity.cbcatfix.medium_flak_rocket": "Medium FLAK Rocket",
+  "tooltip.cbcatfix.shell_loading.charged": "Loading: Charged",
+  "tooltip.cbcatfix.shell_loading.caseless": "Loading: Caseless"
 }
