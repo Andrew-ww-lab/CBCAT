@@ -22,11 +22,6 @@ public final class FlakEffect {
             CbcatFixConfig.value(CbcatFixConfig.HEAVY_FLAK_ENTITY_POWER).floatValue(), CbcatFixConfig.value(CbcatFixConfig.MEDIUM_FLAK_MAX_DISTANCE), CbcatFixConfig.value(CbcatFixConfig.MEDIUM_FLAK_BLOCK_POWER).floatValue());
     }
 
-    public static void detonateSmall(AbstractCannonProjectile source, Position pos, int payloadCount) {
-        release(source, pos, payloadCount, CbcatFixConfig.value(CbcatFixConfig.SMALL_FLAK_FRAGMENT_COUNT),
-            CbcatFixConfig.value(CbcatFixConfig.SMALL_FLAK_ENTITY_POWER).floatValue(), CbcatFixConfig.value(CbcatFixConfig.SMALL_FLAK_MAX_DISTANCE), CbcatFixConfig.value(CbcatFixConfig.SMALL_FLAK_BLOCK_POWER).floatValue());
-    }
-
     /** Uniform solid-angle sample; launch speed does not magnify fragment speed or cone. */
     public static Vec3 fragmentVelocity(Vec3 direction, double radialSample, double azimuthSample) {
         Vec3 forward = direction.lengthSqr() > 1e-8 ? direction.normalize() : new Vec3(0, 0, 1);

@@ -23,22 +23,33 @@ public final class AmmunitionDescriptions {
             default -> "detonation";
         };
         lines.add(Component.translatable("tooltip.cbcatfix.ammo.action." + action).withStyle(ChatFormatting.GRAY));
-        text(lines, "tooltip.cbcatfix.ammo.behavior." + profile, 1);
+        text(lines, "tooltip.cbcatfix.ammo.behavior." + (rocket && profile.equals("cluster") ? "rocket_cluster" : profile), 1);
     }
 
     @net.neoforged.bus.api.SubscribeEvent
     public static void propellantTooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
+        var stack = event.getItemStack();
+        if (rbasamoyai.createbigcannons.index.CBCItems.FILLED_AUTOCANNON_CARTRIDGE.isIn(stack)
+            || rbasamoyai.createbigcannons.index.CBCItems.AUTOCANNON_CARTRIDGE.isIn(stack)) {
+            boolean strong = stack.getOrDefault(com.dsvv.cbcat.registry.DataComponentRegistry.HA_STRONG_ROUND, false);
+            event.getToolTip().add(1, Component.translatable(strong ? "tooltip.cbcatfix.charge.strong" : "tooltip.cbcatfix.charge.standard")
+                .withStyle(ChatFormatting.GRAY));
+        }
         var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(event.getItemStack().getItem());
         if (!id.getNamespace().equals("cbcatfix")) return;
         String profile = id.getPath().endsWith("_rocket_propellant") ? "propellant" : null;
-        if (profile == null) return;
+        boolean controlModule = stack.getItem() instanceof com.cbcatfix.rocket.RocketControlModule;
+        if (profile == null && !controlModule) return;
         var lines = event.getToolTip();
         String[] prompt = com.simibubi.create.foundation.utility.CreateLang.translateDirect("tooltip.holdForDescription", "$")
             .getString().split("\\$", 2);
         if (prompt.length == 2) lines.add(Component.literal(prompt[0]).withStyle(ChatFormatting.DARK_GRAY)
             .append(com.simibubi.create.foundation.utility.CreateLang.translateDirect("tooltip.keyShift").withStyle(ChatFormatting.GRAY))
             .append(Component.literal(prompt[1]).withStyle(ChatFormatting.DARK_GRAY)));
-        if (net.minecraft.client.gui.screens.Screen.hasShiftDown()) append(lines, profile, false);
+        if (net.minecraft.client.gui.screens.Screen.hasShiftDown()) {
+            if (controlModule) text(lines, "item.cbcatfix.rocket_control_module.tooltip.summary", 0);
+            else append(lines, profile, false);
+        }
     }
 
     public static void text(List<Component> lines, String key, int indent) {
@@ -49,7 +60,7 @@ public final class AmmunitionDescriptions {
 
     public static String rocketProfile(net.minecraft.world.item.ItemStack stack) {
         String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        if (path.startsWith("flak_rocket") || path.startsWith("medium_flak_rocket") || path.startsWith("big_flak_rocket")) return "airburst";
+        if (path.startsWith("medium_flak_rocket") || path.startsWith("big_flak_rocket")) return "airburst";
         for (String profile : List.of("cluster", "heat", "hef", "hei", "flak", "smoke", "he", "ap"))
             if (path.startsWith(profile + "_rocket") || path.contains("_" + profile + "_rocket")) return profile;
         return "rocket";

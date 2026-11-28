@@ -1,0 +1,35 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "item": "createbigcannons:empty_autocannon_cartridge"
+  },
+  "results": [
+    {
+      "id": "createbigcannons:filled_autocannon_cartridge",
+      "components": {
+        "cbc_at:ha_strong_round": true
+      }
+    }
+  ],
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "createbigcannons:partially_filled_autocannon_cartridge"
+        },
+        {
+          "item": "createbigcannons:nitropowder"
+        }
+      ],
+      "results": [
+        {
+          "id": "createbigcannons:partially_filled_autocannon_cartridge"
+        }
+      ]
+    }
+  ],
+  "transitional_item": {
+    "id": "createbigcannons:partially_filled_autocannon_cartridge"
+  }
+}

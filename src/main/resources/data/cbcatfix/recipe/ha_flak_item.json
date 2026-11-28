@@ -2,16 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "B",
-    "C",
-    "I"
+    " B ",
+    "NNN",
+    " I "
   ],
   "key": {
     "B": {
       "item": "createbigcannons:shot_balls"
     },
-    "C": {
-      "item": "createbigcannons:packed_guncotton"
+    "N": {
+      "item": "createbigcannons:nitropowder"
     },
     "I": {
       "item": "create:iron_sheet"

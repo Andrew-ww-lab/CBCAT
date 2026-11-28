@@ -1,5 +1,7 @@
 package com.cbcatfix.client;
 
+import com.cbcatfix.rocket.RocketMounts;
+
 import com.cbcatfix.munitions.BigRocketRailBlock;
 import com.cbcatfix.munitions.BigRocketRailBreechBlock;
 import com.cbcatfix.munitions.CbcatFixMunitions;
@@ -51,7 +53,7 @@ public final class LauncherTooltips {
             tier = RocketBalance.Tier.SMALL;
             material = small.getAutocannonMaterial();
         } else if (block instanceof MediumRocketPodBlock medium && medium.isComplete(state)) {
-            tier = block instanceof BigRocketRailBlock || block instanceof BigRocketRailBreechBlock
+            tier = com.cbcatfix.rocket.RocketMounts.podSide(state) == 2 || block instanceof BigRocketRailBlock || block instanceof BigRocketRailBreechBlock
                 ? RocketBalance.Tier.BIG : RocketBalance.Tier.MEDIUM;
             material = medium.getAutocannonMaterial();
         } else return;
@@ -64,8 +66,8 @@ public final class LauncherTooltips {
         lines.add(Component.translatable("tooltip.cbcatfix.launcher.properties").withStyle(ChatFormatting.GRAY));
         var breechBlock = switch (tier) {
             case SMALL -> BlockRegister.STEEL_ROCKET_POD_BREECH.get();
-            case MEDIUM -> BlockRegister.WROUGHT_IRON_MEDIUM_ROCKET_RAIL_BREECH.get();
-            case BIG -> CbcatFixMunitions.BIG_ROCKET_RAIL_BREECH.get();
+            case MEDIUM -> com.cbcatfix.rocket.RocketMounts.podSide(state) == 3 ? CbcatFixMunitions.MEDIUM_ROCKET_POD_BREECH.get() : BlockRegister.WROUGHT_IRON_MEDIUM_ROCKET_RAIL_BREECH.get();
+            case BIG -> com.cbcatfix.rocket.RocketMounts.podSide(state) == 2 ? CbcatFixMunitions.LARGE_ROCKET_POD_BREECH.get() : CbcatFixMunitions.BIG_ROCKET_RAIL_BREECH.get();
         };
         BlockEntity breech = ((EntityBlock) breechBlock).newBlockEntity(BlockPos.ZERO, breechBlock.defaultBlockState());
         if (!(breech instanceof MountedRocketStorage storage)) return;
@@ -104,7 +106,8 @@ public final class LauncherTooltips {
             add(lines, "one_module");
             add(lines, module.module() == com.cbcatfix.rocket.LauncherModuleBlock.Module.RAPID ? "rapid_detail" : "traverse_detail");
         } else if (steelSmall) add(lines, "module_position");
-        add(lines, tier == RocketBalance.Tier.BIG ? "single" : steelSmall ? "matching_structure" : "sides");
+        String sides = tier == RocketBalance.Tier.SMALL || RocketMounts.podSide(state) == 3 ? "welded_sides" : "sides";
+        add(lines, tier == RocketBalance.Tier.BIG ? "single" : steelSmall ? "matching_structure" : sides);
     }
 
     private static void property(List<Component> lines, String key, Component value) {

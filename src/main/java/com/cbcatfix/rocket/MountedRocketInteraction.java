@@ -56,12 +56,17 @@ public final class MountedRocketInteraction {
     }
 
     public static boolean interact(BlockEntity breech, Selection selection, Player player, InteractionHand hand) {
+        return interact(breech, selection, player, hand, null);
+    }
+
+    public static boolean interact(BlockEntity breech, Selection selection, Player player, InteractionHand hand,
+            rbasamoyai.createbigcannons.cannon_control.contraption.AbstractMountedCannonContraption owner) {
         if (LauncherTransfer.isLocked(breech)) return false;
         if (hand != InteractionHand.MAIN_HAND || player.isShiftKeyDown() || selection == null) return false;
         var storage = (MountedRocketStorage) breech;
         ItemStack held = player.getItemInHand(hand);
         if (RocketGroundPlacement.isRocket(held)) {
-            var handler = new MountedRocketItemHandler(breech);
+            var handler = new MountedRocketItemHandler(breech, owner);
             ItemStack remainder = handler.insertItem(selection.slot(), held, player.level().isClientSide());
             if (remainder.getCount() == held.getCount()) return false;
             if (!player.level().isClientSide() && !player.isCreative()) player.setItemInHand(hand, remainder);
@@ -75,7 +80,13 @@ public final class MountedRocketInteraction {
         boolean nose = selection.hit().subtract(selection.mount().center()).dot(selection.mount().forward())
             > selection.mount().length() * 0.5 - 0.125;
         boolean client = player.level().isClientSide();
-        if (held.getItem() instanceof FuzeItem && nose && fuze.isEmpty()) {
+        if (!nose && (owner == null ? LauncherAccess.canTransfer(breech)
+                : !owner.disassembled && owner.entity != null && owner.entity.isAlive()
+                    && owner.entity.getContraption() == owner && owner.presentBlockEntities.get(breech.getBlockPos()) == breech
+                    && !LauncherTransfer.isLocked(player.level(), owner.entity.blockPosition()))
+            && RocketControlModule.interact(edited, held, player)) {
+            if (!client) storage.cbcatfix$setRocketInSlot(selection.slot(), edited);
+        } else if (held.getItem() instanceof FuzeItem && nose && fuze.isEmpty()) {
             if (!client) {
                 setComponent(edited, rbasamoyai.createbigcannons.index.CBCDataComponents.FUZE, held);
                 storage.cbcatfix$setRocketInSlot(selection.slot(), edited);

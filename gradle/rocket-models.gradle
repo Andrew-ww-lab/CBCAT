@@ -1,0 +1,231 @@
+// Generate the open tube mesh from the SAME constants used for mounted slot transforms.
+def launcherGeometrySource = file('src/main/java/com/cbcatfix/rocket/RocketMounts.java')
+def launcherResources = layout.buildDirectory.dir('generated/launcherResources')
+tasks.register('generateLauncherModel') {
+    inputs.files(fileTree("src/main/resources/assets/cbcatfix/models/block") { include "*_rocket_pod_breech.json" })
+    inputs.file(launcherGeometrySource)
+    outputs.dir(launcherResources)
+    doLast {
+        def source = launcherGeometrySource.text
+        def number = { name ->
+            def match = source =~ /\b${name}\s*=\s*([\d.]+);/
+            if (!match.find()) throw new GradleException("Missing launcher geometry constant ${name}")
+            Double.parseDouble(match.group(1))
+        }
+        int columns = number('SMALL_COLUMNS'), rows = number('SMALL_ROWS')
+        double pitchX = number('SMALL_COLUMN_PITCH_PX'), pitchZ = number('SMALL_ROW_PITCH_PX')
+        double halfHole = number('SMALL_HOLE_WIDTH_PX') / 2
+        def elements = []
+        def wall = { x0, z0, x1, z1 ->
+            elements.add([from: [x0, 0, z0], to: [x1, 16, z1],
+                faces: ['north','south','east','west','up','down'].collectEntries {
+                    [(it): [texture: '#0']]
+                }])
+        }
+        // Only longitudinal walls; no face ever spans a tube aperture.
+        double previous = 0
+        for (int col = 0; col < columns; col++) {
+            double center = 8 + (col - (columns - 1) * 0.5) * pitchX
+            wall(previous, 0, center - halfHole, 16)
+            previous = center + halfHole
+        }
+        wall(previous, 0, 16, 16)
+        for (int col = 0; col < columns; col++) {
+            double centerX = 8 + (col - (columns - 1) * 0.5) * pitchX
+            previous = 0
+            for (int row = 0; row < rows; row++) {
+                double centerZ = 8 + (row - (rows - 1) * 0.5) * pitchZ
+                wall(centerX - halfHole, previous, centerX + halfHole, centerZ - halfHole)
+                previous = centerZ + halfHole
+            }
+            wall(centerX - halfHole, previous, centerX + halfHole, 16)
+        }
+        def model = [parent: 'minecraft:block/block', elements: elements,
+            display: [gui: [rotation: [35,-135,0], scale: [0.625,0.625,0.625]]]]
+        def output = launcherResources.get().file('assets/cbc_at/models/block/rocket_pod/rocket_pod.json').asFile
+        output.parentFile.mkdirs()
+        output.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(model))
+        // Subdivide only existing surfaces: identical solid volume, apertures and UV scale.
+        // Dark triangular +Y stencils and a narrow panel seam retain the original steel skin.
+        def markBreech = { mesh ->
+            def breechElements = []
+            mesh.each { element ->
+                def f = element.from, t = element.to
+                boolean outer = f[0] == 0 || t[0] == 16 || f[2] == 0 || t[2] == 16
+                if (!outer) { breechElements.add(element); return }
+                def cuts = (0..2).collect { axis ->
+                    ([f[axis], t[axis]] + (axis == 1 ? [3.5,4,10,11,12,13] : [7,8,9,10])
+                        .findAll { it > f[axis] && it < t[axis] }).sort().unique()
+                }
+                for (int xi = 0; xi < cuts[0].size()-1; xi++) {
+                    for (int yi = 0; yi < cuts[1].size()-1; yi++) {
+                        for (int zi = 0; zi < cuts[2].size()-1; zi++) {
+                            def a = [cuts[0][xi], cuts[1][yi], cuts[2][zi]]
+                            def b = [cuts[0][xi+1], cuts[1][yi+1], cuts[2][zi+1]]
+                            def faces = [:]
+                            def face = { name, boundary, uv, lateral, exterior ->
+                                if (!boundary) return
+                                double u = lateral, y = a[1]
+                                boolean mark = exterior && y >= 10 && y < 13 &&
+                                    ((u >= 8 && u < 9) || (y < 12 && u >= 7 && u < 10))
+                                boolean seam = exterior && y == 3.5
+                                faces[name] = [texture: mark || seam ? '#mark' : '#0', uv: mark || seam ? [0,0,1,1] : uv]
+                            }
+                            face('west', a[0] == f[0], [a[2],16-b[1],b[2],16-a[1]], a[2], f[0] == 0)
+                            face('east', b[0] == t[0], [16-b[2],16-b[1],16-a[2],16-a[1]], a[2], t[0] == 16)
+                            face('north', a[2] == f[2], [16-b[0],16-b[1],16-a[0],16-a[1]], a[0], f[2] == 0)
+                            face('south', b[2] == t[2], [a[0],16-b[1],b[0],16-a[1]], a[0], t[2] == 16)
+                            if (a[1] == f[1]) faces.down = [texture: '#0', uv: [a[0],16-b[2],b[0],16-a[2]]]
+                            if (b[1] == t[1]) faces.up = [texture: '#0', uv: [a[0],a[2],b[0],b[2]]]
+                            if (!faces.isEmpty()) breechElements.add([from:a, to:b, faces:faces])
+                        }
+                    }
+                }
+            }
+            return [parent: 'minecraft:block/block', elements: breechElements, display: model.display,
+                textures: ['0': 'cbc_at:block/steel_cannon_chamber_side', mark: 'createbigcannons:block/steel_block',
+                    particle: 'cbc_at:block/steel_cannon_chamber_side']]
+        }
+        def breechModel = markBreech(elements)
+        def breechOutput = launcherResources.get().file('assets/cbc_at/models/block/rocket_pod/steel_rocket_pod_breech.json').asFile
+        breechOutput.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(breechModel))
+        ['medium', 'large'].each { size ->
+            def id = size + '_rocket_pod_breech'
+            def input = file("src/main/resources/assets/cbcatfix/models/block/${id}.json")
+            def marked = markBreech(new groovy.json.JsonSlurper().parse(input).elements.collect { element ->
+                [from: element.from, to: element.to, faces: element.faces.collectEntries { name, face -> [(name): [texture: '#0']] }]
+            })
+            def target = launcherResources.get().file("assets/cbcatfix/models/block/${id}_marked.json").asFile
+            target.parentFile.mkdirs()
+            target.text = groovy.json.JsonOutput.toJson(marked)
+        }
+        // Shared open tubes; module mechanisms stay outside every launch aperture.
+        ['rapid_cycling_module', 'traverse_gear_module'].each { id ->
+            ['', 'unfinished_', 'unbored_'].each { prefix ->
+                boolean unfinished = !prefix.isEmpty()
+                def parts = []
+                def detail = { from,to,texture ->
+                    parts.add([from:from,to:to,faces:['north','south','east','west','up','down']
+                        .collectEntries { [(it):[texture:texture]] }])
+                }
+                // Original geometric symbols, independent of dependency artwork.
+                // Alternating radial teeth and a circular hub identify a gear.
+                def gearContains = { cu,cy,radius,teeth,u,y ->
+                    double dx=u-cu, dy=y-cy
+                    double edge=radius*(Math.cos(Math.atan2(dy,dx)*teeth)>0.2 ? 1.0 : 0.79)
+                    Math.hypot(dx,dy)<=edge
+                }
+                def gearOutline = { cu,cy,radius,teeth,u,y ->
+                    double distance=Math.hypot(u-cu,y-cy)
+                    if(distance>=0.45 && distance<=0.95) return true
+                    gearContains(cu,cy,radius,teeth,u,y) &&
+                        [[-0.5,0],[0.5,0],[0,-0.5],[0,0.5]].any { d ->
+                            !gearContains(cu,cy,radius,teeth,u+d[0],y+d[1])
+                        }
+                }
+                // A folded wire between two end bars identifies a compression spring.
+                def springOutline = { u,y ->
+                    if(u<4 || u>=12 || y<4 || y>=12) return false
+                    if(y<4.5 || y>=11.5) return true
+                    double phase=(y-4.5)/1.75
+                    double fraction=phase-Math.floor(phase)
+                    double center=((int)Math.floor(phase))%2==0
+                        ? 4.5+7*fraction : 11.5-7*fraction
+                    // Perpendicular distance keeps steep wire segments connected on the grid.
+                    Math.abs(u-center)/Math.sqrt(17)<0.275
+                }
+                def stencil = { u,y ->
+                    if (unfinished) return false
+                    // Equal half-pixel seams mirrored around the axial midpoint.
+                    if ((y>=2 && y<2.5) || (y>=13.5 && y<14)) return true
+                    if(id=='traverse_gear_module')
+                        return gearOutline(10,7,3.5,8,u,y) || gearOutline(5,10,2.25,6,u,y)
+                    springOutline(u,y)
+                }
+                elements.each { web ->
+                    def f=web.from, t=web.to
+                    def baseFaces = new LinkedHashMap(web.faces)
+                    ['north','south','west','east'].each { face ->
+                        boolean xFace = face in ['west','east']
+                        boolean external = face=='west' ? f[0]==0 : face=='east' ? t[0]==16
+                            : face=='north' ? f[2]==0 : t[2]==16
+                        if (!external) return
+                        baseFaces.remove(face)
+                        double low=xFace ? f[2] : f[0], high=xFace ? t[2] : t[0]
+                        def cuts=([low,high]+(0..32).collect {it/2.0}.findAll {it>low && it<high}).sort().unique()
+                        for(int i=0;i<cuts.size()-1;i++) for(int yi=0;yi<32;yi++) {
+                            def y=yi/2.0
+                            def a=new ArrayList(f), b=new ArrayList(t)
+                            a[1]=y; b[1]=y+0.5
+                            a[xFace ? 2 : 0]=cuts[i]; b[xFace ? 2 : 0]=cuts[i+1]
+                            if(xFace) { a[0]=face=='west'?f[0]:t[0]; b[0]=a[0] }
+                            else { a[2]=face=='north'?f[2]:t[2]; b[2]=a[2] }
+                            boolean ink=stencil((cuts[i]+cuts[i+1])/2,y+0.25)
+                            def uv=face in ['north','east'] ? [16-cuts[i+1],15.5-y,16-cuts[i],16-y]
+                                : [cuts[i],15.5-y,cuts[i+1],16-y]
+                            parts.add([from:a,to:b,faces:[(face):[texture:ink?'#mark':'#0',uv:ink?[0,0,1,1]:uv]]])
+                        }
+                    }
+                    parts.add([from:f,to:t,faces:baseFaces])
+                }
+                if (prefix == 'unbored_') {
+                    parts.clear()
+                    detail([0,0,0], [16,16,16], '#0')
+                }
+                def name = prefix + id
+                def moduleModel = [parent: 'minecraft:block/block', elements: parts, display: model.display,
+                    textures: ['0': 'cbc_at:block/steel_cannon_chamber_side', mark: 'createbigcannons:block/steel_block',
+                        particle: 'cbc_at:block/steel_cannon_chamber_side']]
+                def target = launcherResources.get().file("assets/cbcatfix/models/block/${name}.json").asFile
+                target.parentFile.mkdirs()
+                target.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(moduleModel))
+            }
+        }
+    }
+}
+sourceSets.main.resources.srcDir(launcherResources)
+def stackModels = layout.buildDirectory.dir('generated/rocketStackResources')
+sourceSets.main.resources.srcDir(stackModels)
+tasks.register('generateRocketStackModels') {
+    def assets = file('src/main/resources/assets')
+    inputs.files(fileTree(assets) { include '**/models/item/*rocket*.json' })
+    outputs.dir(stackModels)
+    doLast {
+        def output = stackModels.get().file('assets/cbcatfix/models/stack').asFile
+        output.mkdirs()
+        def readModel = { file -> new groovy.json.JsonSlurper().parse(file) }
+        def writeModel = { name, model ->
+            new File(output, name + '.json').text = groovy.json.JsonOutput.toJson(model)
+        }
+        def bodies = [:]
+        ['small_rocket_skin': 1, 'medium_rocket_skin': 2, 'large_rocket_skin': 3, 'big_rocket': 2].each { name, radius ->
+            def model = readModel(new File(assets, "cbcatfix/models/item/${name}.json"))
+            double scale = 1
+            if (name == 'big_rocket') {
+                def body = model.elements.first()
+                radius = (body.to[0] - body.from[0]) / 2d
+                scale = 3d / radius
+                model.display.fixed.scale = [scale, 1, scale]
+            }
+            double foldedRadius = radius + 0.125d / scale
+            // Keep the textured fins, folded close against the sides; leave the axial geometry intact.
+            model.elements.drop(1).each { fin ->
+                [fin.from, fin.to].each { corner ->
+                    [0, 2].each { axis ->
+                        corner[axis] = Math.clamp(corner[axis].doubleValue(), 8d - foldedRadius, 8d + foldedRadius)
+                    }
+                }
+            }
+            writeModel(name, model)
+            bodies["cbcatfix:item/" + name] = "cbcatfix:stack/" + name
+        }
+        fileTree(assets).matching { include '**/models/item/*rocket*.json' }.each { source ->
+            def variant = readModel(source)
+            if (bodies.containsKey(variant.parent)) {
+                variant.parent = bodies[variant.parent]
+                if (variant.children?.body) variant.children.body.parent = variant.parent
+                writeModel(source.name.replaceFirst(/(_item)?\.json$/, ''), variant)
+            }
+        }
+    }
+}

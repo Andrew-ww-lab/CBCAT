@@ -14,7 +14,6 @@ public final class RadarLauncherCompat {
     private RadarLauncherCompat() {}
 
     public static void register() {
-        com.cbcatfix.compat.radars.RadarSeekerCompat.register();
         WeaponShotAdapterRegistry.register("cbcatfix:rocket_launchers", RadarLauncherCompat::resolve);
         CbcatFix.LOGGER.info("[CBCAT Fix] Radars 5 rocket launcher adapter registered (native direct mount aiming).");
     }
@@ -24,15 +23,17 @@ public final class RadarLauncherCompat {
         var entity = adapter.legacyCbcContext().getContraption();
         if (entity == null || !(entity.getContraption() instanceof AbstractMountedCannonContraption weapon)
             || !(weapon instanceof LauncherShotView view)) return null;
+        if (!(weapon instanceof LauncherReadiness readiness)) return null;
         var lane = view.cbcatfix$nextLoadedLane();
         if (lane == null || weapon.disassembled) {
             var fallback = RocketSableCompat.launchFrame(context.level(), entity.position(), Vec3.ZERO);
-            return WeaponShotProfile.disabled(fallback.center(), fallback.inheritedVelocity(), "cbcatfix:empty",
-                weapon.disassembled ? "rocket_launcher_invalid" : "rocket_launcher_empty");
+            String reason = weapon.disassembled || !entity.isAlive() ? "rocket_launcher_invalid"
+                : readiness.cbcatfix$hasRockets() ? "rocket_launcher_arming" : "rocket_launcher_empty";
+            return WeaponShotProfile.disabled(fallback.center(), fallback.inheritedVelocity(), "cbcatfix:" + reason, reason);
         }
         var breech = weapon.presentBlockEntities.get(lane);
         if (!(breech instanceof MountedRocketStorage storage)) return null;
-        int slot = storage.cbcatfix$firstOccupiedSlot();
+        int slot = readiness.cbcatfix$armedSlot(lane, storage);
         if (slot < 0) return null;
         var mount = RocketMounts.transform(breech, slot);
         Vec3 local = Vec3.atLowerCornerOf(lane).add(mount.center());
@@ -42,8 +43,6 @@ public final class RadarLauncherCompat {
         var rocket = storage.cbcatfix$rocketInSlot(slot);
         String fingerprint = "cbcatfix:" + Integer.toHexString(java.util.Objects.hash(lane, slot, rocket.getItem(), rocket.getComponents()));
         String reason = !entity.isAlive() ? "rocket_launcher_invalid"
-            : weapon instanceof LauncherReadiness readiness && readiness.cbcatfix$armingTicksRemaining() > 0
-                ? "rocket_launcher_arming"
             : LauncherTransfer.isLocked(breech) || LauncherTransfer.isLocked(context.level(), entity.blockPosition())
                 ? "rocket_launcher_blocked"
             : RocketMounts.length(weapon, lane) < mount.length() || !(breech instanceof LauncherCooldown)

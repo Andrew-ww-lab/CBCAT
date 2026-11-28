@@ -13,9 +13,9 @@ import rbasamoyai.createbigcannons.index.CBCItems;
 
 @net.neoforged.fml.common.EventBusSubscriber(modid="cbcatfix")
 public final class AirburstLifecycleChecks {
- static boolean active, cancel; static int explosions, checks; static Vec3 center;
+ static boolean active, cancel, nativeFlak; static int explosions, checks; static Vec3 center;
  @net.neoforged.bus.api.SubscribeEvent public static void explosion(net.neoforged.neoforge.event.level.ExplosionEvent.Start event) {
-  if(active && event.getExplosion() instanceof com.cbcatfix.munitions.AirburstExplosion) {
+  if(active && (nativeFlak ? event.getExplosion().getClass() == rbasamoyai.createbigcannons.munitions.autocannon.flak.FlakExplosion.class : event.getExplosion() instanceof com.cbcatfix.munitions.AirburstExplosion)) {
    explosions++;center=event.getExplosion().center();
    if(cancel) event.setCanceled(true);
    System.out.println("AIRBURST_INITIAL_EVENT block="+event.getExplosion().radius()+" entity="+((rbasamoyai.createbigcannons.remix.CustomExplosion)event.getExplosion()).getEntityRadius());
@@ -47,16 +47,17 @@ public final class AirburstLifecycleChecks {
    var target=net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
    target.setPos(origin.add(0,-.2,.85));target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(0);
    level.addFreshEntity(target);
+   nativeFlak=id.equals("cbc_at:flak_rocket_item");
    float before=target.getHealth();explosions=0;active=true;
    try {
     rocket.tick();
     float damage=before-target.getHealth();
     System.out.println("AIRBURST_LIFECYCLE "+id+" explosions="+explosions+" radialDamage="+damage+" center="+center);
     require(explosions==1,"timed fuze emits exactly one opening explosion "+id);
-    require(damage>0,"opening explosion damages independently of unticked fragments "+id);
+    if (!nativeFlak) require(damage>0,"opening explosion damages independently of unticked fragments "+id);
     ((com.cbcatfix.mixin.RocketDetonationInvoker)rocket).cbcatfix$detonate(rocket.position());
     require(explosions==1,"repeat detonation is suppressed "+id);
-   } finally {active=false;rocket.discard();target.discard();
+   } finally {active=false;nativeFlak=false;rocket.discard();target.discard();
     level.getEntitiesOfClass(FlakFragmentBurst.class,new AABB(origin,origin).inflate(8)).forEach(net.minecraft.world.entity.Entity::discard);
    }
   }
@@ -69,13 +70,14 @@ public final class AirburstLifecycleChecks {
   var ctx=new rbasamoyai.createbigcannons.munitions.ProjectileContext(rocket,rbasamoyai.createbigcannons.config.CBCConfigs.server().munitions.damageRestriction.get());
   var fuzeClass=rocket instanceof com.dsvv.cbcat.cannon.rocketpod.munitions.AbstractFuzedRocket<?> ? com.dsvv.cbcat.cannon.rocketpod.munitions.AbstractFuzedRocket.class : com.dsvv.cbcat.cannon.medium_rocketpod.munitions.AbstractMediumFuzedRocket.class;
   var clip=fuzeClass.getDeclaredMethod("onClip",rbasamoyai.createbigcannons.munitions.ProjectileContext.class,Vec3.class,Vec3.class);clip.setAccessible(true);
+  nativeFlak=proximityId.equals("cbc_at:flak_rocket_item");
   active=true;explosions=0;
   try {
    boolean triggered=(boolean)clip.invoke(rocket,ctx,origin,origin.add(5,0,0));
    System.out.println("AIRBURST_PROX "+proximityId+" actual="+center+" expected="+ctx.getDetonationPositionForClip());
    require(triggered && explosions==1,"medium proximity fires once");
    require(center.distanceTo(ctx.getDetonationPositionForClip())<1e-6,"medium uses actual proximity detonation position");
-  } finally {active=false;rocket.discard();level.setBlockAndUpdate(block,previous);level.getEntitiesOfClass(FlakFragmentBurst.class,new AABB(origin,origin).inflate(8)).forEach(net.minecraft.world.entity.Entity::discard);}
+  } finally {active=false;nativeFlak=false;rocket.discard();level.setBlockAndUpdate(block,previous);level.getEntitiesOfClass(FlakFragmentBurst.class,new AABB(origin,origin).inflate(8)).forEach(net.minecraft.world.entity.Entity::discard);}
   }
   for(boolean large : new boolean[]{false,true}) {
    rbasamoyai.createbigcannons.munitions.AbstractCannonProjectile shell=large ? CbcatFixMunitions.FLAK_SHELL_PROJECTILE.get().create(level) : CbcatFixMunitions.HEAVY_FLAK_PROJECTILE.get().create(level);

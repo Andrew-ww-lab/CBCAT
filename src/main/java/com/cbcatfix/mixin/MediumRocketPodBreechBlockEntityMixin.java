@@ -37,6 +37,8 @@ public abstract class MediumRocketPodBreechBlockEntityMixin implements IMediumRo
     @Override
     public boolean cbcatfix$isBigBreech() {
         MediumRocketPodBreechBlockEntity breech = (MediumRocketPodBreechBlockEntity) (Object) this;
+        int side = com.cbcatfix.rocket.RocketMounts.podSide(breech.getBlockState());
+        if (side != 0) return side == 2;
         if (breech.isVirtual()) {
             return this.cbcatfix$isBigBreech || breech.getBlockState().is(CbcatFixMunitions.BIG_ROCKET_RAIL_BREECH.get());
         }
@@ -69,7 +71,19 @@ public abstract class MediumRocketPodBreechBlockEntityMixin implements IMediumRo
         return false;
     }
 
+    @Unique private int cbcatfix$podSide() {
+        return com.cbcatfix.rocket.RocketMounts.podSide(((MediumRocketPodBreechBlockEntity)(Object)this).getBlockState());
+    }
+
+    @Inject(method = "getQueueLimit", at = @At("HEAD"), cancellable = true)
+    private void cbcatfix$podLimit(CallbackInfoReturnable<Integer> callback) {
+        int side = cbcatfix$podSide();
+        if (side > 0) callback.setReturnValue(side * side);
+    }
+
     @Override public int cbcatfix$slotCount() {
+        int side = cbcatfix$podSide();
+        if (side > 0) return side * side;
         return cbcatfix$isBigBreech() ? 1 : ((MediumRocketPodBreechBlockEntity) (Object) this).getQueueLimit();
     }
 
@@ -92,7 +106,7 @@ public abstract class MediumRocketPodBreechBlockEntityMixin implements IMediumRo
     }
 
     @Unique private void cbcatfix$promoteLegacyBigRound() {
-        if (!cbcatfix$isBigBreech() || inputBuffer.length == 0 || !inputBuffer[0].isEmpty()) return;
+        if (cbcatfix$podSide() != 0 || !cbcatfix$isBigBreech() || inputBuffer.length == 0 || !inputBuffer[0].isEmpty()) return;
         for (int slot = 1; slot < inputBuffer.length; slot++) {
             if (!inputBuffer[slot].isEmpty()) {
                 inputBuffer[0] = inputBuffer[slot];
@@ -130,7 +144,7 @@ public abstract class MediumRocketPodBreechBlockEntityMixin implements IMediumRo
 
     @Inject(method = "isInputFull", at = @At("HEAD"), cancellable = true)
     private void onIsInputFull(CallbackInfoReturnable<Boolean> cir) {
-        if (this.cbcatfix$isBigBreech()) {
+        if (cbcatfix$podSide() == 0 && this.cbcatfix$isBigBreech()) {
             cir.setReturnValue(this.cbcatfix$hasAnyInput());
         }
     }

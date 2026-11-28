@@ -1,0 +1,8 @@
+{
+    "fluid":  {
+                  "tag":  "c:molten_steel"
+              },
+    "cast_shape":  "cbcatfix:large_rocket_pod",
+    "result":  "cbcatfix:unbored_large_rocket_pod",
+    "type":  "createbigcannons:cannon_casting"
+}

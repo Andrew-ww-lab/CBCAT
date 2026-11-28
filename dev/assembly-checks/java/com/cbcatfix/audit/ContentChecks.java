@@ -26,18 +26,23 @@ final class ContentChecks {
         int checks = 0;
         for (String id : List.of("cbc_at:he_rocket_item", "cbc_at:medium_he_rocket_item", "cbcatfix:big_he_rocket")) {
             var round = item(id);
-            require(!com.cbcatfix.rocket.RocketSeekerEquipment.hasActiveRadar(round), "default has no seeker equipment");
-            com.cbcatfix.rocket.RocketSeekerEquipment.setActiveRadar(round);
+            require(com.cbcatfix.rocket.RocketControlModule.installed(round).isEmpty(), "default has no seeker equipment");
+            round.set(com.cbcatfix.rocket.RocketComponents.SOCKET.get(), net.minecraft.world.item.component.ItemContainerContents.fromItems(java.util.List.of(com.cbcatfix.munitions.CbcatFixMunitions.ROCKET_CONTROL_MODULE.get().getDefaultInstance())));
             var restored = ItemStack.parseOptional(level.registryAccess(),
                 (net.minecraft.nbt.CompoundTag) round.saveOptional(level.registryAccess()));
-            require(com.cbcatfix.rocket.RocketSeekerEquipment.hasActiveRadar(restored), "equipment item roundtrip");
+            require(!com.cbcatfix.rocket.RocketControlModule.installed(restored).isEmpty(), "equipment item roundtrip");
             var projectile = RocketProjectileFactory.create(restored, level);
             var payload = (com.cbcatfix.rocket.RocketPayloadAccess) projectile;
-            require(payload.cbcatfix$flightState().activeRadarEquipped && !payload.cbcatfix$hasGuidance(),
+            require(payload.cbcatfix$flightState().activeRadarEquipped,
                 "equipped factory does not acquire a target");
             require(restored.getOrDefault(CBCDataComponents.FUZE, ItemContainerContents.EMPTY).copyOne().isEmpty(),
                 "equipment does not create or replace fuze");
-            checks += 4;
+            var flightSave = projectile.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            var resumed = RocketProjectileFactory.create(item(id), level);
+            resumed.load(flightSave);
+            require(((com.cbcatfix.rocket.RocketPayloadAccess) resumed).cbcatfix$flightState().controlModule
+                .is(com.cbcatfix.munitions.CbcatFixMunitions.ROCKET_CONTROL_MODULE.get()), "flight preserves installed module");
+            checks += 5;
         }
         var normal = CBCMunitionPropertiesHandlers.COMMON_SHELL_BIG_CANNON_PROJECTILE
             .getPropertiesOf(CBCEntityTypes.HE_SHELL.get());
@@ -53,7 +58,12 @@ final class ContentChecks {
         }
         // Exercise real transformed factories: removing an own-class Mixin must
         // preserve configuration exactly once for every large rocket variant.
-        for (String kind : List.of("ap", "he", "heat")) {
+        for (String suffix : List.of("", "_double_payload", "_double_fuel")) {
+            ItemStack removed = item("cbcatfix:big_ap_rocket" + suffix);
+            require(removed.isEmpty() && RocketProjectileFactory.create(removed, level) == null, "AP tombstone stays inactive");
+            checks++;
+        }
+        for (String kind : List.of("he", "heat", "flak", "cluster")) {
             for (String suffix : List.of("", "_double_payload", "_double_fuel")) {
                 ItemStack stack = item("cbcatfix:big_" + kind + "_rocket" + suffix);
                 var projectile = RocketProjectileFactory.create(stack, level);
@@ -70,34 +80,7 @@ final class ContentChecks {
                 checks += 6;
             }
         }
-        for (var item : BuiltInRegistries.ITEM) {
-            if (!(item instanceof AbstractHeavyAutocannonProjectileItem)) continue;
-            for (String powder : List.of("minecraft:gunpowder", "createbigcannons:nitropowder")) {
-                ItemStack round = item.getDefaultInstance();
-                round.set(CBCDataComponents.AUTOCANNON_TRACER, true);
-                round.set(DataComponents.CUSTOM_NAME, Component.literal("Component preservation"));
-                round.set(CBCDataComponents.FUZE, ItemContainerContents.fromItems(List.of(item("createbigcannons:timed_fuze"))));
-                ItemStack casing = item("cbc_at:heavy_autocannon_empty_cartridge");
-                casing.set(DataComponents.CUSTOM_NAME, Component.literal("Casing metadata"));
-                var grouped = new RecipeGridHandler.GroupedItems();
-                var field = RecipeGridHandler.GroupedItems.class.getDeclaredField("grid");
-                field.setAccessible(true);
-                @SuppressWarnings("unchecked") var grid = (Map<Pair<Integer, Integer>, ItemStack>) field.get(grouped);
-                grid.put(Pair.of(0, 0), casing);
-                grid.put(Pair.of(1, 0), round);
-                grid.put(Pair.of(0, 1), item(powder));
-                grid.put(Pair.of(1, 1), item(powder));
-                var output = RecipeGridHandler.tryToApplyRecipe(level, grouped);
-                require(output != null && output.is(item("cbc_at:heavy_autocannon_cartridge").getItem()) && output.getCount() == 1, "native crafter output " + item);
-                require(ItemStack.isSameItemSameComponents(round, HeavyAutocannonCartridgeItem.getProjectileStack(output)), "preserve fuze/tracer/payload");
-                require(output.get(DataComponents.CUSTOM_NAME).equals(casing.get(DataComponents.CUSTOM_NAME)), "preserve casing data");
-                require(output.get(DataComponentRegistry.HA_STRONG_ROUND) == powder.endsWith("nitropowder"), "correct charge");
-                require(!HeavyAutocannonCartridgeItem.hasProjectile(casing) && round.getCount() == 1, "inputs unchanged by lookup");
-                grid.put(Pair.of(0, 0), output);
-                require(RecipeGridHandler.tryToApplyRecipe(level, grouped) == null, "reject already loaded cartridge");
-                checks += 6;
-            }
-        }
+        checks += heavyCartridges(level);
         System.out.println("CBCAT CONTENT CHECKS PASSED: " + checks + " assertions; native Create crafting path");
         for (String id : List.of("cbc_at:cast_iron_rocket_pod_rail", "cbc_at:bronze_rocket_pod_rail",
             "cbc_at:steel_rocket_pod_rail", "cbc_at:wrought_iron_medium_rocket_rail", "cbcatfix:big_rocket_rail")) {
@@ -113,6 +96,61 @@ final class ContentChecks {
             }
         }
         return checks;
+    }
+
+    static int heavyCartridges(ServerLevel level) throws Exception {
+        int checks = 0;
+        for (var item : BuiltInRegistries.ITEM) {
+            if (!(item instanceof AbstractHeavyAutocannonProjectileItem)) continue;
+            for (String powder : List.of("minecraft:gunpowder", "createbigcannons:nitropowder")) {
+                ItemStack round = item.getDefaultInstance();
+                round.set(CBCDataComponents.AUTOCANNON_TRACER, true);
+                round.set(DataComponents.CUSTOM_NAME, Component.literal("Component preservation"));
+                round.set(CBCDataComponents.FUZE, ItemContainerContents.fromItems(List.of(item("createbigcannons:timed_fuze"))));
+                ItemStack casing = item("cbc_at:heavy_autocannon_empty_cartridge");
+                casing.set(DataComponents.CUSTOM_NAME, Component.literal("Casing metadata"));
+                var first = deploy(level, casing, item(powder));
+                var otherPowder = item(powder.endsWith("nitropowder") ? "minecraft:gunpowder" : "createbigcannons:nitropowder");
+                require(deploy(level, first, otherPowder).isEmpty(), "reject mixed charges");
+                require(deploy(level, first, round).isEmpty(), "reject incomplete charge");
+                var filled = deploy(level, first, item(powder));
+                var grouped = new RecipeGridHandler.GroupedItems();
+                var field = RecipeGridHandler.GroupedItems.class.getDeclaredField("grid");
+                field.setAccessible(true);
+                @SuppressWarnings("unchecked")
+                var grid = (Map<Pair<Integer, Integer>, ItemStack>) field.get(grouped);
+                grid.put(Pair.of(0, 0), filled);
+                grid.put(Pair.of(1, 0), round);
+                var output = RecipeGridHandler.tryToApplyRecipe(level, grouped);
+                require(output != null && output.is(item("cbc_at:heavy_autocannon_cartridge").getItem()) && output.getCount() == 1, "native crafter output " + item);
+                require(ItemStack.isSameItemSameComponents(round, HeavyAutocannonCartridgeItem.getProjectileStack(output)), "preserve fuze/tracer/payload");
+                require(output.get(DataComponents.CUSTOM_NAME).equals(casing.get(DataComponents.CUSTOM_NAME)), "preserve casing data");
+                require(output.get(DataComponentRegistry.HA_STRONG_ROUND) == powder.endsWith("nitropowder"), "correct charge");
+                require(!HeavyAutocannonCartridgeItem.hasProjectile(casing) && round.getCount() == 1, "inputs unchanged by lookup");
+                var saved = ItemStack.parseOptional(level.registryAccess(),
+                    (net.minecraft.nbt.CompoundTag) filled.saveOptional(level.registryAccess()));
+                require(ItemStack.matches(output, deploy(level, saved, round)), "deployer matches manual components");
+                require(deploy(level, output, item(powder)).isEmpty(), "reject reloading");
+                checks += 4;
+                grid.put(Pair.of(0, 0), output);
+                require(RecipeGridHandler.tryToApplyRecipe(level, grouped) == null, "reject already loaded cartridge");
+                checks += 6;
+            }
+        }
+        return checks;
+    }
+
+    static ItemStack deploy(ServerLevel level, ItemStack base, ItemStack held) {
+        var machine = com.simibubi.create.AllBlockEntityTypes.DEPLOYER.create(net.minecraft.core.BlockPos.ZERO,
+            com.simibubi.create.AllBlocks.DEPLOYER.getDefaultState());
+        machine.setLevel(level);
+        machine.initialize();
+        machine.getPlayer().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held.copy());
+        var found = machine.getRecipe(base);
+        if (found == null) return ItemStack.EMPTY;
+        var application = (com.simibubi.create.content.kinetics.deployer.DeployerApplicationRecipe) found.value();
+        require(!application.shouldKeepHeldItem(), "deployer consumes its input");
+        return application.rollResults(level.random).getFirst();
     }
 
     private static ItemStack item(String id) { return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id))); }

@@ -43,7 +43,8 @@ public final class MountedRocketRenderer<T extends BlockEntity> implements Block
             var mount = RocketMounts.transform(breech, slot);
             var state = CbcatFixMunitions.ROCKET_BLOCK.get().defaultBlockState()
                 .setValue(RocketBlock.TIER, mount.tier().ordinal()).setValue(RocketBlock.FACING, mount.facing());
-            RocketModelRenderer.render(renderer, rocket, mount.tier(), mount.facing(), mount.center(), state, pose, buffers, light);
+            RocketModelRenderer.render(renderer, rocket, mount.tier(), mount.facing(), mount.center(), state, pose, buffers, light,
+                mount.foldedFins());
         }
     }
 }

@@ -39,6 +39,8 @@ public class UnifiedRocketRenderer<T extends AbstractCannonProjectile> extends E
             (float) direction.x, (float) direction.y, (float) direction.z
         ));
         float lengthScale = RocketGeometry.modelLengthScale(tier);
+        if (entity instanceof com.cbcatfix.rocket.RocketPayloadAccess payload && payload.cbcatfix$flightState().activeRadarEquipped)
+            RocketModelRenderer.renderControlBand(tier, poseStack, buffers, light);
         poseStack.scale(1.0f, lengthScale, 1.0f);
         poseStack.translate(0.0f, (float) RocketGeometry.modelPivotOffset(tier), 0.0f);
         this.itemRenderer.renderStatic(

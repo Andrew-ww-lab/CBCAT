@@ -34,12 +34,46 @@ public abstract class RocketLauncherAssemblyMixin extends AbstractMountedCannonC
     @Unique private int cbcatfix$nextLane;
     @Unique private double cbcatfix$intervalRemainder;
     @Unique private int cbcatfix$armingTicksRemaining;
+    @Unique private boolean cbcatfix$timersChanged = true;
+
+    @Unique private final java.util.Map<BlockPos, int[]> cbcatfix$slotTimers = new java.util.HashMap<>();
+
+    @Override public int cbcatfix$remaining(BlockPos lane, int slot) {
+        int[] timers = cbcatfix$slotTimers.get(lane);
+        return timers == null || slot < 0 || slot >= timers.length ? cbcatfix$armingDuration() : timers[slot];
+    }
+
+    @Override public void cbcatfix$startSlot(BlockPos lane, int slot) {
+        var breech = presentBlockEntities.get(lane);
+        if (breech instanceof MountedRocketStorage storage) {
+            int[] timers = cbcatfix$slotTimers.computeIfAbsent(lane, key -> new int[storage.cbcatfix$slotCount()]);
+            cbcatfix$timersChanged = true;
+            timers[slot] = com.cbcatfix.rocket.LauncherReadiness.duration(RocketMounts.tier(breech));
+        }
+    }
+
+    @Unique private void cbcatfix$restoreTimers(CompoundTag tag, int fallback) {
+        cbcatfix$slotTimers.clear();
+        for (var lane : cbcatfix$lanes) {
+            var storage = (MountedRocketStorage) presentBlockEntities.get(lane);
+            int[] timers = new int[storage.cbcatfix$slotCount()];
+            var saved = tag.getIntArray(Long.toString(lane.asLong()));
+            for (int i = 0; i < timers.length; i++)
+                timers[i] = storage.cbcatfix$rocketInSlot(i).isEmpty() ? 0 :
+                    Math.clamp(i < saved.length ? saved[i] : fallback, 0, cbcatfix$armingDuration());
+            cbcatfix$slotTimers.put(lane, timers);
+        }
+    }
 
     @Override public int cbcatfix$armingTicksRemaining() { return cbcatfix$armingTicksRemaining; }
 
-    @Override public void cbcatfix$receiveArmingSnapshot(int ticks) {
-        // Called exclusively from client entity-data delivery; server ownership stays here.
-        cbcatfix$armingTicksRemaining = Math.clamp(ticks, 0, cbcatfix$armingDuration());
+    @Override public void cbcatfix$receiveArmingSnapshot(CompoundTag snapshot, long now) {
+        for (BlockPos lane : cbcatfix$lanes) {
+            long[] ends = snapshot.getLongArray(Long.toString(lane.asLong()));
+            int[] timers = cbcatfix$slotTimers.get(lane);
+            if (timers == null || ends.length != timers.length) continue;
+            for (int i = 0; i < ends.length; i++) timers[i] = (int)Math.clamp(ends[i] - now, 0L, 100L);
+        }
     }
 
     @Override public boolean cbcatfix$hasRockets() {
@@ -57,14 +91,28 @@ public abstract class RocketLauncherAssemblyMixin extends AbstractMountedCannonC
     @Inject(method = "tick", at = @At("TAIL"))
     private void cbcatfix$tickArming(Level level, PitchOrientedContraptionEntity entity, CallbackInfo ci) {
         if (disassembled || !entity.isAlive() || entity.getContraption() != this) return;
-        if (level.isClientSide()) {
-            // Predict the countdown, but only a server snapshot may declare the launcher armed.
-            if (cbcatfix$armingTicksRemaining > 1) cbcatfix$armingTicksRemaining--;
-            return;
+        int earliest = Integer.MAX_VALUE;
+        for (var entry : cbcatfix$slotTimers.entrySet()) {
+            var storage = (MountedRocketStorage) presentBlockEntities.get(entry.getKey());
+            if (storage == null) continue;
+            int[] timers = entry.getValue();
+            for (int i = 0; i < timers.length; i++) {
+                if (storage.cbcatfix$rocketInSlot(i).isEmpty()) continue;
+                if (timers[i] > 0) timers[i]--;
+                earliest = Math.min(earliest, timers[i]);
+            }
         }
-        if (cbcatfix$armingTicksRemaining > 0) cbcatfix$armingTicksRemaining--;
-        if (entity.tickCount == 1 || cbcatfix$armingTicksRemaining % 10 == 0)
-            ((com.cbcatfix.rocket.LauncherReadiness.Sync) entity).cbcatfix$syncArming(cbcatfix$armingTicksRemaining);
+        cbcatfix$armingTicksRemaining = earliest == Integer.MAX_VALUE ? 0 : earliest;
+        if (!level.isClientSide() && (cbcatfix$timersChanged || entity.tickCount == 1)) {
+            var snapshot = new CompoundTag();
+            cbcatfix$slotTimers.forEach((lane, timers) -> {
+                long[] ends = new long[timers.length];
+                for (int i = 0; i < timers.length; i++) ends[i] = level.getGameTime() + timers[i];
+                snapshot.putLongArray(Long.toString(lane.asLong()), ends);
+            });
+            ((com.cbcatfix.rocket.LauncherReadiness.Sync) entity).cbcatfix$syncArming(snapshot);
+            cbcatfix$timersChanged = false;
+        }
     }
 
     @Override public BlockPos cbcatfix$nextLoadedLane() {
@@ -73,11 +121,19 @@ public abstract class RocketLauncherAssemblyMixin extends AbstractMountedCannonC
         for (int offset = 0; offset < cbcatfix$lanes.size(); offset++) {
             BlockPos lane = cbcatfix$lanes.get((cbcatfix$nextLane + offset) % cbcatfix$lanes.size());
             var be = presentBlockEntities.get(lane);
-            if (!(be instanceof MountedRocketStorage storage) || storage.cbcatfix$firstOccupiedSlot() < 0) continue;
+            if (!(be instanceof MountedRocketStorage storage) || cbcatfix$armedSlot(lane, storage) < 0) continue;
             if (waiting == null) waiting = lane;
             if (be instanceof com.cbcatfix.rocket.LauncherCooldown cooldown && cooldown.cbcatfix$getCooldown() <= 0) return lane;
         }
         return waiting;
+    }
+
+    @Inject(method = "isConnectedToCannon", at = @At("HEAD"), cancellable = true)
+    private void cbcatfix$separatePodSizes(net.minecraft.world.level.LevelAccessor level,
+        net.minecraft.world.level.block.state.BlockState state, BlockPos pos, net.minecraft.core.Direction direction,
+        AutocannonMaterial material, CallbackInfoReturnable<Boolean> result) {
+        if (RocketMounts.podSide(state) != RocketMounts.podSide(level.getBlockState(pos.relative(direction.getOpposite()))))
+            result.setReturnValue(false);
     }
 
     @Override public boolean cbcatfix$collectLane(Level level, BlockPos pos) throws AssemblyException {
@@ -90,6 +146,7 @@ public abstract class RocketLauncherAssemblyMixin extends AbstractMountedCannonC
         LauncherAssembly.attachSides(this, level, anchor);
         cbcatfix$indexLanes();
         cbcatfix$armingTicksRemaining = cbcatfix$armingDuration();
+        cbcatfix$restoreTimers(new CompoundTag(), cbcatfix$armingTicksRemaining);
     }
 
     @Inject(method = "readNBT", at = @At("RETURN"))
@@ -97,6 +154,7 @@ public abstract class RocketLauncherAssemblyMixin extends AbstractMountedCannonC
         cbcatfix$indexLanes();
         cbcatfix$armingTicksRemaining = tag.contains("CbcatFixArmingTicks", 3)
             ? Math.clamp(tag.getInt("CbcatFixArmingTicks"), 0, cbcatfix$armingDuration()) : cbcatfix$armingDuration();
+        cbcatfix$restoreTimers(tag.getCompound("PodSlotTimers"), cbcatfix$armingTicksRemaining);
         cbcatfix$nextLane = Math.floorMod(tag.getInt("CbcatFixNextLane"), Math.max(1, cbcatfix$lanes.size()));
         double remainder = tag.getDouble("CbcatFixIntervalRemainder");
         cbcatfix$intervalRemainder = Double.isFinite(remainder) ? Math.clamp(remainder, 0, 0.999999) : 0;
@@ -110,6 +168,9 @@ public abstract class RocketLauncherAssemblyMixin extends AbstractMountedCannonC
     @Inject(method = "writeNBT", at = @At("RETURN"))
     private void cbcatfix$writeSequence(net.minecraft.core.HolderLookup.Provider provider, boolean clientData,
                                        CallbackInfoReturnable<CompoundTag> cir) {
+        var timers = new CompoundTag();
+        cbcatfix$slotTimers.forEach((pos, values) -> timers.putIntArray(Long.toString(pos.asLong()), values.clone()));
+        cir.getReturnValue().put("PodSlotTimers", timers);
         cir.getReturnValue().putInt("CbcatFixNextLane", cbcatfix$nextLane);
         cir.getReturnValue().putDouble("CbcatFixIntervalRemainder", cbcatfix$intervalRemainder);
         cir.getReturnValue().putInt("CbcatFixArmingTicks", cbcatfix$armingTicksRemaining);
@@ -152,7 +213,7 @@ public abstract class RocketLauncherAssemblyMixin extends AbstractMountedCannonC
 
     @WrapMethod(method = "fireShot")
     private void cbcatfix$fireLanes(ServerLevel level, PitchOrientedContraptionEntity entity, Operation<Void> original) {
-        if (disassembled || cbcatfix$armingTicksRemaining > 0) return;
+        if (disassembled) return;
         if (cbcatfix$lanes.isEmpty()) cbcatfix$indexLanes();
         if (cbcatfix$lanes.isEmpty()) { original.call(level, entity); return; }
         BlockPos main = startPos;
@@ -166,7 +227,7 @@ public abstract class RocketLauncherAssemblyMixin extends AbstractMountedCannonC
                 if (info == null) continue;
                 if (!(be instanceof MountedRocketStorage storage)
                     || !(be instanceof com.cbcatfix.rocket.LauncherCooldown cooldown)
-                    || storage.cbcatfix$firstOccupiedSlot() < 0 || cooldown.cbcatfix$getCooldown() > 0) continue;
+                    || cbcatfix$armedSlot(lane, storage) < 0 || cooldown.cbcatfix$getCooldown() > 0) continue;
                 startPos = lane;
                 if (info.state().getBlock() instanceof RocketPodBlock small) cannonMaterial = small.getAutocannonMaterial();
                 else if (info.state().getBlock() instanceof MediumRocketPodBlock medium) cannonMaterial = medium.getAutocannonMaterial();

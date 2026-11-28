@@ -2,7 +2,6 @@ package com.cbcatfix.client;
 
 import com.cbcatfix.munitions.FlakFragmentBurst;
 import net.minecraft.client.ParticleStatus;
-import net.minecraft.core.particles.ParticleTypes;
 import rbasamoyai.createbigcannons.CBCClientCommon;
 import rbasamoyai.createbigcannons.config.CBCConfigs;
 import rbasamoyai.createbigcannons.effects.particles.smoke.FlakSmokeParticleData;

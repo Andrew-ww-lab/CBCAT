@@ -35,10 +35,39 @@ public final class PayloadChecks {
   if (!ok) throw new AssertionError(name);
   checks++;
  }
+ private static void clusterRecipes(net.minecraft.server.level.ServerLevel level) throws Exception {
+  var manager = level.getRecipeManager();
+  String prefix = "cbcatfix:mechanical_crafting/cluster_";
+  require(manager.byKey(ResourceLocation.parse(prefix + "heat")).isEmpty(), "legacy cluster recipe disabled");
+  for (String variant : java.util.List.of("he", "hef", "flak", "smoke")) {
+   var recipe = (net.minecraft.world.item.crafting.ShapedRecipe) manager.byKey(ResourceLocation.parse(prefix + variant)).orElseThrow().value();
+   var inputs = new java.util.ArrayList<ItemStack>();
+   var fuzes = new java.util.ArrayList<ItemStack>();
+   for (var ingredient : recipe.getIngredients()) {
+    var stack = ingredient.isEmpty() ? ItemStack.EMPTY : ingredient.getItems()[0].copyWithCount(1);
+    if (stack.getItem() instanceof com.dsvv.cbcat.cannon.heavy_autocannon.munitions.AbstractFuzedHeavyAutocannonProjectileItem) {
+     var fuze = rbasamoyai.createbigcannons.index.CBCItems.TIMED_FUZE.asStack();
+     fuze.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("slot " + inputs.size()));
+     fuzes.add(fuze);
+     stack.set(CBCDataComponents.FUZE, ItemContainerContents.fromItems(java.util.List.of(fuze)));
+    }
+    inputs.add(stack);
+   }
+   var grid = mechanicalInput(recipe.getWidth(), recipe.getHeight(), inputs);
+   require(fuzes.size() == 8 && recipe.matches(grid, level), "cluster ingredients " + variant);
+   var result = recipe.assemble(grid, level.registryAccess());
+   require(ClusterPayload.isAssembly(result) && result.getCount() == 1, "cluster output " + variant);
+   require(ItemContainerContents.fromItems(fuzes).equals(result.get(com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_FUZES)), "individual fuze settings " + variant);
+   inputs.stream().filter(stack -> stack.has(CBCDataComponents.FUZE)).findFirst().orElseThrow().remove(CBCDataComponents.FUZE);
+   require(!recipe.matches(mechanicalInput(recipe.getWidth(),recipe.getHeight(),inputs), level), "reject missing fuze " + variant);
+  }
+ }
  @SubscribeEvent public static void started(ServerStartedEvent event) {
   var server=event.getServer();
   try {
    var level=server.overworld();
+   clusterRecipes(level);
+   RecipeSnapshot.write(level);
    checks+=ShellLoadingChecks.run(level);
    net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(),true,level.registryAccess());
    checks++;
@@ -119,7 +148,7 @@ public final class PayloadChecks {
    }
    var origin = net.minecraft.world.phys.Vec3.atCenterOf(level.getSharedSpawnPos()).add(0, 120, 0);
    origin = new net.minecraft.world.phys.Vec3(origin.x, 280, origin.z);
-   for (String type:java.util.List.of("tooltip.cbc_at.ha_smoke","tooltip.cbc_at.ha_he","tooltip.cbc_at.ha_hef","tooltip.cbc_at.ha_heat")) {
+   for (String type:java.util.List.of("tooltip.cbc_at.ha_smoke","tooltip.cbc_at.ha_he","tooltip.cbc_at.ha_hef",ClusterPayload.FLAK,"tooltip.cbc_at.ha_heat")) {
     for(int count: new int[]{1,2}) {
      var stack=RocketStackFactory.create(CbcatFixMunitions.BIG_CLUSTER_ROCKET_ITEM.get(),com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK.asItem(),count,100);
      var payload=stack.get(CBCDataComponents.PROJECTILE).copyOne();

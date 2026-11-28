@@ -9,14 +9,15 @@ import rbasamoyai.createbigcannons.cannon_control.contraption.AbstractMountedCan
 import rbasamoyai.createbigcannons.cannon_control.contraption.PitchOrientedContraptionEntity;
 import rbasamoyai.createbigcannons.cannons.big_cannons.breeches.quickfiring_breech.CannonMountPoint;
 
-/** Reject CBCAT's controller-loading shortcut before its own injector handles rockets. */
+/** Use CBC’s selected mount and the same storage as manual loading. */
 @Mixin(value = CannonMountPoint.class, priority = 1100, remap = false)
 public class CannonMountPointMixin {
     @Inject(method = "getInsertedResultAndDoSomething", at = @At("HEAD"), cancellable = true)
-    private void cbcatfix$rejectAssembledLauncher(ItemStack stack, boolean simulate,
+    private void cbcatfix$loadMountedPod(ItemStack stack, boolean simulate,
         AbstractMountedCannonContraption cannon, PitchOrientedContraptionEntity entity,
         CallbackInfoReturnable<ItemStack> cir) {
         if (cannon.presentBlockEntities.get(cannon.getStartPos()) instanceof com.cbcatfix.rocket.MountedRocketStorage)
-            cir.setReturnValue(stack);
+            cir.setReturnValue(entity.getContraption() == cannon && cannon instanceof rbasamoyai.createbigcannons.cannon_control.contraption.ItemCannon inventory
+                ? inventory.insertItemIntoCannon(stack, simulate) : stack);
     }
 }

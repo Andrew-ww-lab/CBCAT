@@ -32,9 +32,7 @@ public final class RocketTargetResolver {
             return Optional.empty();
         }
 
-        RocketBalance.Tier tier = RocketBalance.Tier.values()[Math.clamp(
-            hitState.getValue(RocketBodyExtensionBlock.TIER), 0, RocketBalance.Tier.values().length - 1
-        )];
+        RocketBalance.Tier tier = RocketBlock.tier(hitState);
         Direction facing = RocketGeometry.horizontalFacing(hitState.getValue(RocketBodyExtensionBlock.FACING));
         int occupiedBlocks = (int) RocketGeometry.bodyLength(tier);
         for (int distance = 1; distance < occupiedBlocks; distance++) {

@@ -25,7 +25,7 @@ Invalid candidates return PlacementOffset.fail. Ghost rendering also revalidates
 
 Existing roots and extension blocks resolve through RocketTargetResolver.findRoot.
 RocketBlockEntity.canAddRocket is the original admission predicate extracted for shared use by addRocket and the preview: tier consistency, capacity and independent-rocket restriction.
-The next stack center is RocketGeometry.bodyCenter(tier, facing, storedCount, independent), exactly the same source as RocketBlockEntityRenderer. Medium preserves its compact 2x2 layout.
+The preview and RocketBlockEntityRenderer use the same RocketGeometry.bodyCenter for each slot. Ground stacks fill left to right as viewed from the tail, then start the next row above. Small, medium and large stacks hold 4×4, 3×3 and 2×2 rounds respectively. Supported rockets show folded fins in the stack and its placement preview.
 New ground placement requires the existing top-face interaction, replaceable root and RocketFootprint.canPlace checks, shared through RocketGroundPlacement.canPlaceNew.
 The existing rules are preserved, including their existing support/footprint semantics; this feature adds no new physics rule.
 

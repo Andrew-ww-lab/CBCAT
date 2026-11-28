@@ -1,0 +1,29 @@
+{
+    "variants":  {
+                     "facing=up":  {
+                                       "model":  "cbcatfix:block/unbored_medium_rocket_pod"
+                                   },
+                     "facing=down":  {
+                                         "model":  "cbcatfix:block/unbored_medium_rocket_pod",
+                                         "x":  180
+                                     },
+                     "facing=north":  {
+                                          "model":  "cbcatfix:block/unbored_medium_rocket_pod",
+                                          "x":  90
+                                      },
+                     "facing=east":  {
+                                         "model":  "cbcatfix:block/unbored_medium_rocket_pod",
+                                         "x":  90,
+                                         "y":  90
+                                     },
+                     "facing=south":  {
+                                          "model":  "cbcatfix:block/unbored_medium_rocket_pod",
+                                          "x":  270
+                                      },
+                     "facing=west":  {
+                                         "model":  "cbcatfix:block/unbored_medium_rocket_pod",
+                                         "x":  270,
+                                         "y":  90
+                                     }
+                 }
+}

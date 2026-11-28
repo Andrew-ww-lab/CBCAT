@@ -36,6 +36,28 @@ public final class LauncherModules {
     public static final DeferredHolder<Block, UnboredAutocannonBlock> UNBORED_RAPID = unbored("unbored_rapid_cycling_module", RAPID_SHAPE);
     public static final DeferredHolder<Block, UnboredAutocannonBlock> UNBORED_TRAVERSE = unbored("unbored_traverse_gear_module", TRAVERSE_SHAPE);
 
+    public record PodCasting(DeferredHolder<Block, CannonCastMouldBlock> mould,
+                             DeferredHolder<Block, UnboredAutocannonBlock> blank) {}
+
+    public static final java.util.List<PodCasting> POD_CASTINGS = java.util.List.of(
+        podCasting("medium_rocket_pod", 3, 4.5), podCasting("medium_rocket_pod_breech", 3, 4.5),
+        podCasting("large_rocket_pod", 2, 6.5), podCasting("large_rocket_pod_breech", 2, 6.5));
+
+    private static PodCasting podCasting(String id, int side, double aperture) {
+        var key = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cbcatfix", id);
+        var mould = mould(id + "_mould", () -> CBCRegistries.cannonCastShapes().get(key));
+        // Compare solid cross sections against the 900 mB small pod; all sections are one block long.
+        int volume = (int) Math.round(900 * (256 - side * side * aperture * aperture) / (256 - 16 * 9));
+        var shape = SHAPES.register(id, () -> new CannonCastShape(volume, 16, mould::get, false, false,
+            rbasamoyai.createbigcannons.base.PropertySetter.of(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING,
+                net.minecraft.core.Direction.UP)));
+        var blank = CbcatFixMunitions.BLOCKS.register("unbored_" + id, () -> new UnboredAutocannonBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5, 6), CBCAutocannonMaterials.STEEL,
+            net.minecraft.world.phys.shapes.Shapes.block(), shape));
+        CbcatFixMunitions.ITEMS.register("unbored_" + id, () -> new BlockItem(blank.get(), new Item.Properties()));
+        return new PodCasting(mould, blank);
+    }
+
     private LauncherModules() {}
 
     private static CannonCastShape moduleShape(java.util.function.Supplier<? extends Block> mould) {

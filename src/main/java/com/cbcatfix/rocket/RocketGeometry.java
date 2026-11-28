@@ -11,13 +11,19 @@ import java.util.Optional;
 
 /** Shared local geometry for placed, rendered and physical rockets. */
 public final class RocketGeometry {
-    private static final double STORAGE_WIDTH = 0.94;
+    static int stackSide(RocketBalance.Tier tier) {
+        return switch (tier) { case SMALL -> 4; case MEDIUM -> 3; case BIG -> 2; };
+    }
 
     private RocketGeometry() {
     }
 
     public static double bodyWidth(RocketBalance.Tier tier) {
         return (tier == RocketBalance.Tier.SMALL ? 2.0 : 4.0) / 16.0;
+    }
+
+    public static double stackBodyWidth(RocketBalance.Tier tier) {
+        return tier == RocketBalance.Tier.BIG ? 6.0 / 16 : bodyWidth(tier);
     }
 
     public static double bodyLength(RocketBalance.Tier tier) {
@@ -29,40 +35,27 @@ public final class RocketGeometry {
     }
 
     public static SlotOffset slotOffset(RocketBalance.Tier tier, int slot) {
-        if (tier == RocketBalance.Tier.BIG) {
-            // The main body rests on the supporting block.
-            return new SlotOffset(0.0, bodyWidth(tier) * 0.5 - 0.5);
-        }
-        if (tier == RocketBalance.Tier.MEDIUM) {
-            double diameter = bodyWidth(tier);
-            double pitch = diameter + 0.5 / 16.0;
-            return new SlotOffset((slot % 2 - 0.5) * pitch,
-                diameter * 0.5 + pitch * (slot / 2) - 0.5);
-        }
-        int lowerCount = 5;
-        int layer = 0;
-        int indexInLayer = Math.max(0, slot);
-        int countInLayer = lowerCount;
-        while (countInLayer > 0 && indexInLayer >= countInLayer) {
-            indexInLayer -= countInLayer;
-            layer++;
-            countInLayer--;
-        }
-
-        double diameter = bodyWidth(tier);
-        double spacing = lowerCount <= 1 ? 0.0 : (STORAGE_WIDTH - diameter) / (lowerCount - 1);
-        double firstCenter = -(STORAGE_WIDTH - diameter) * 0.5;
-        double right = firstCenter + indexInLayer * spacing + layer * spacing * 0.5;
-        double naturalLayerStep = Math.sqrt(3.0) * diameter * 0.5;
-        double layerStep = Math.min(naturalLayerStep, (1.0 - diameter) / 2.0);
-        double up = diameter * 0.5 + layer * layerStep - 0.5;
-        return new SlotOffset(right, up);
+        int columns = stackSide(tier);
+        // Folded fins add one eighth of a model pixel to each side of the body.
+        double pitch = stackBodyWidth(tier) + 0.25 / 16;
+        return new SlotOffset((slot % columns - (columns - 1) * 0.5) * pitch,
+            (slot / columns + 0.5) * pitch - 0.5);
     }
 
     public static Basis basis(Direction facing) {
-        facing = horizontalFacing(facing);
-        Vec3 forward = Vec3.atLowerCornerOf(facing.getNormal());
-        return new Basis(new Vec3(-forward.z, 0.0, forward.x), new Vec3(0.0, 1.0, 0.0), forward);
+        return HORIZONTAL_BASES[horizontalFacing(facing).get2DDataValue()];
+    }
+
+    // Minecraft's four horizontal indices are stable. Vertical legacy states use the north basis.
+    private static final Basis[] HORIZONTAL_BASES = createHorizontalBases();
+
+    private static Basis[] createHorizontalBases() {
+        Basis[] bases = new Basis[4];
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            Vec3 forward = Vec3.atLowerCornerOf(facing.getNormal());
+            bases[facing.get2DDataValue()] = new Basis(new Vec3(-forward.z, 0, forward.x), new Vec3(0, 1, 0), forward);
+        }
+        return bases;
     }
 
     /** Defensive normalization for legacy worlds that still contain vertical rocket states. */
@@ -106,7 +99,7 @@ public final class RocketGeometry {
         Vec3 center = bodyCenter(tier, facing, slot, centered);
         Basis basis = basis(facing);
         double halfLength = bodyLength(tier) * 0.5;
-        double halfWidth = bodyWidth(tier) * 0.5;
+        double halfWidth = (centered ? bodyWidth(tier) : stackBodyWidth(tier)) * 0.5;
         double extentX = Math.abs(basis.forward().x) * halfLength
             + (Math.abs(basis.right().x) + Math.abs(basis.up().x)) * halfWidth;
         double extentY = Math.abs(basis.forward().y) * halfLength
@@ -135,7 +128,7 @@ public final class RocketGeometry {
         Vec3 center = new Vec3(0.5, 0.5, 0.5)
             .add(centered ? Vec3.ZERO : slotCrossOffset(tier, facing, slot));
         double halfLength = 0.5;
-        double halfWidth = bodyWidth(tier) * 0.5;
+        double halfWidth = (centered ? bodyWidth(tier) : stackBodyWidth(tier)) * 0.5;
         double extentX = Math.abs(basis.forward().x) * halfLength
             + (Math.abs(basis.right().x) + Math.abs(basis.up().x)) * halfWidth;
         double extentY = Math.abs(basis.forward().y) * halfLength

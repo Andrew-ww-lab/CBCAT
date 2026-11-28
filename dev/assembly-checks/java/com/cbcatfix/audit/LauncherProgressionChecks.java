@@ -24,10 +24,11 @@ final class LauncherProgressionChecks {
         for (Direction facing : Direction.values()) {
             for (int length = 1; length <= 6; length++) {
                 for (String module : new String[] {"", "rapid_cycling_module", "traverse_gear_module"}) {
+                    if (length == 1 && !module.isEmpty()) continue;
                     var fixture = fixture(world);
                     lane(fixture, ROOT, facing, length, module);
                     var cannon = new MountedRocketPodContraption();
-                    if (length < 2 || length > 3) {
+                    if (length > 3) {
                         rejects(cannon, fixture, facing, "length " + length);
                         continue;
                     }
@@ -40,6 +41,9 @@ final class LauncherProgressionChecks {
                     lane(fixture, side, facing, length, module);
                     if (!module.isEmpty()) put(fixture, side.relative(facing), "cbcatfix:" + module, facing.getOpposite());
                     var group = new MountedRocketPodContraption();
+                    check(group.assemble(fixture, ROOT) && group.getBlocks().size() == length, "unwelded neighbor stays behind");
+                    check(rbasamoyai.createbigcannons.crafting.welding.CannonWelderItem.weldBlocks(fixture, ROOT, side, false), "weld side pod");
+                    group = new MountedRocketPodContraption();
                     check(group.assemble(fixture, ROOT) && group.getBlocks().size() == length * 2, "matching normalized lanes");
                     if (!module.isEmpty()) {
                         put(fixture, side.relative(facing), "cbcatfix:" + (module.startsWith("rapid") ? "traverse_gear_module" : "rapid_cycling_module"), facing);
@@ -146,21 +150,12 @@ final class LauncherProgressionChecks {
         for (String tier : new String[] {"medium", "large"}) {
             for (boolean breech : new boolean[] {false, true}) {
                 String id = (tier.equals("medium") ? "cbc_at:medium_rocket_rail" : "cbcatfix:big_rocket_rail") + (breech ? "_breech" : "");
-                var recipe = (net.minecraft.world.item.crafting.ShapedRecipe) manager.byKey(ResourceLocation.parse(id)).orElseThrow().value();
-                var slots = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
-                for (var ingredient : recipe.getIngredients()) slots.add(ingredient.isEmpty() ? net.minecraft.world.item.ItemStack.EMPTY : ingredient.getItems()[0].copyWithCount(1));
-                check(slots.stream().filter(stack -> stack.is(rbasamoyai.createbigcannons.index.CBCBlocks.STEEL_BLOCK.asItem())).count() == (tier.equals("medium") ? 1 : 2), "approved steel block count");
-                check(slots.stream().filter(stack -> stack.is(rbasamoyai.createbigcannons.index.CBCItems.STEEL_INGOT.get())).count() == (tier.equals("medium") ? 4 : 0), "approved loose steel count");
-                check(slots.stream().filter(stack -> stack.is(com.simibubi.create.AllBlocks.SHAFT.asItem())).count() == 1, "one shaft per component");
-                check(slots.stream().filter(stack -> stack.is(rbasamoyai.createbigcannons.index.CBCItems.STEEL_SLIDING_BREECHBLOCK.get())).count() == (breech ? 1 : 0), "breech mechanical component");
-                var input = net.minecraft.world.item.crafting.CraftingInput.of(recipe.getWidth(), recipe.getHeight(), slots);
-                check(recipe.matches(input, world), "approved independent launcher recipe " + id);
-                check(recipe.assemble(input, world.registryAccess()).getCount() == 1, "one launcher component output");
-                for (int i = 0; i < slots.size(); i++) if (slots.get(i).is(rbasamoyai.createbigcannons.index.CBCBlocks.STEEL_BLOCK.asItem())) {
-                    slots.set(i, net.minecraft.world.item.Items.IRON_BLOCK.getDefaultInstance());
-                    break;
-                }
-                check(!recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(recipe.getWidth(), recipe.getHeight(), slots), world), "cheap iron substitution rejected");
+                check(manager.byKey(ResourceLocation.parse(id)).isEmpty(), "frozen rail recipe disabled " + id);
+                String itemId = tier.equals("medium") ? id.replace(":medium_", ":wrought_iron_medium_") : id;
+                var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(itemId)).orElseThrow();
+                check(com.cbcatfix.rocket.LegacySmallLaunchers.isFrozenRail(item.getDefaultInstance()), "legacy rail ID retained");
+                check(manager.getRecipes().stream().noneMatch(holder ->
+                    holder.value().getResultItem(world.registryAccess()).is(item)), "no alternate rail output " + itemId);
             }
         }
         check(manager.byKey(ResourceLocation.parse("cbcatfix:compacting/cluster_casing_blank")).isEmpty(), "casing production removed");
@@ -194,12 +189,12 @@ final class LauncherProgressionChecks {
         var loaded = rocket.getDefaultInstance();
         check(!loaded.isEmpty(), "real input rocket exists");
         storage.cbcatfix$setRocketInSlot(0, loaded);
+        ready.cbcatfix$startSlot(cannon.getStartPos(), 0);
         check(ready.cbcatfix$hasRockets(), "group sees loaded rocket");
         var before = cannon.writeNBT(world.registryAccess(), false);
         cannon.fireShot(world, entity);
         check(before.equals(cannon.writeNBT(world.registryAccess(), false)), "arming fire guard changes no state");
         check(net.minecraft.world.item.ItemStack.isSameItemSameComponents(loaded, storage.cbcatfix$rocketInSlot(0)), "arming guard does not consume real rocket");
-        storage.cbcatfix$setRocketInSlot(0, net.minecraft.world.item.ItemStack.EMPTY);
         for (int i = 0; i < 7; i++) cannon.tick(world, entity);
         check(ready.cbcatfix$armingTicksRemaining() == duration - 7, "active ticks advance once");
         var saved = cannon.writeNBT(world.registryAccess(), false);

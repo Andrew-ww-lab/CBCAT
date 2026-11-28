@@ -39,7 +39,7 @@ public class RocketCollisionTests {
         RocketFlightEffects.setForward(rocket, new Vec3(1, 0, 0));
         RocketPayloadAccess payload = (RocketPayloadAccess) rocket;
         payload.cbcatfix$configurePayload(1, ItemStack.EMPTY, ap);
-        payload.cbcatfix$configureFlight(3, 3);
+        payload.cbcatfix$configureFlight(3);
         payload.cbcatfix$configureDurability(RocketBalance.maximumDurability(RocketBalance.Tier.values()[size]));
         payload.cbcatfix$setPoweredFlightTicks(100);
     }

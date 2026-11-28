@@ -31,6 +31,7 @@ public abstract class RocketMechanicalCraftingMixin extends ShapedRecipe {
     @Override
     public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
         ItemStack result = super.assemble(input, registries);
+        if (result.has(com.cbcatfix.rocket.RocketComponents.PROPELLANT.get())) return cbcatfix$assembleConfigured(input, result);
         if (com.cbcatfix.munitions.ClusterPayload.isAssembly(result))
             return com.cbcatfix.munitions.ClusterPayload.assemble(input, result);
         if (cbcatfix$isWarheadAssembly(result) && input.items().stream()
@@ -41,6 +42,41 @@ public abstract class RocketMechanicalCraftingMixin extends ShapedRecipe {
         if (payload.isEmpty()) return ItemStack.EMPTY;
         result.set(CBCDataComponents.PROJECTILE,
             ItemContainerContents.fromItems(List.of(payload.copyWithCount(template.getCount()))));
+        return result;
+    }
+
+    @Inject(method = "matches(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/world/level/Level;)Z",
+        at = @At("HEAD"), cancellable = true)
+    private void cbcatfix$matchConfigured(CraftingInput input, Level level, CallbackInfoReturnable<Boolean> cir) {
+        ItemStack result = getResultItem(level.registryAccess());
+        if (result.has(com.cbcatfix.rocket.RocketComponents.PROPELLANT.get())) {
+            cir.setReturnValue(!cbcatfix$assembleConfigured(input, result.copy()).isEmpty());
+        }
+    }
+
+    @Unique
+    private ItemStack cbcatfix$assembleConfigured(CraftingInput input, ItemStack result) {
+        if (input.width() != getWidth() || input.height() != getHeight()) return ItemStack.EMPTY;
+        var fuel = com.cbcatfix.munitions.CbcatFixMunitions.SOLID_ROCKET_PROPELLANT.get();
+        ItemStack template = result.getOrDefault(CBCDataComponents.PROJECTILE, ItemContainerContents.EMPTY).copyOne();
+        int charges = 0;
+        int propellant = 0;
+        var ingredients = getIngredients();
+        for (int i = 0; i < input.size(); i++) {
+            ItemStack stack = input.getItem(i);
+            var expected = ingredients.get(i);
+            if (!expected.isEmpty() && !expected.test(stack)) return ItemStack.EMPTY;
+            if (stack.isEmpty()) continue;
+            if (stack.is(fuel)) propellant++;
+            else if (ItemStack.isSameItem(stack, template)) charges++;
+            else if (expected.isEmpty()) return ItemStack.EMPTY;
+        }
+        int capacity = RocketStackFactory.capacity(com.cbcatfix.rocket.RocketBalance.tierForRocketItem(result.getItem()));
+        if (charges < 1 || charges > 3 || propellant < 1 || charges + propellant > capacity) return ItemStack.EMPTY;
+        ItemStack payload = cbcatfix$payload(input, template);
+        if (payload.isEmpty()) return ItemStack.EMPTY;
+        result.set(CBCDataComponents.PROJECTILE, ItemContainerContents.fromItems(List.of(payload.copyWithCount(charges))));
+        result.set(com.cbcatfix.rocket.RocketComponents.PROPELLANT.get(), propellant);
         return result;
     }
 
@@ -86,7 +122,7 @@ public abstract class RocketMechanicalCraftingMixin extends ShapedRecipe {
             if (!ItemStack.isSameItem(stack, template)) continue;
             if (com.cbcatfix.munitions.ClusterPayload.isAssembly(stack)) {
                 String type = stack.get(com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_PROJECTILE);
-                if (type == null || com.dsvv.cbcat.registry.ExtraDataRegister.clusterParts(type) == null) return ItemStack.EMPTY;
+                if (type == null || com.cbcatfix.munitions.ClusterPayload.part(type) == null) return ItemStack.EMPTY;
             }
             if (com.cbcatfix.munitions.ClusterPayload.isAssembly(stack)
                 ? com.cbcatfix.crafting.AmmunitionFuzes.hasFuze(stack)

@@ -15,7 +15,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.List;
 
 @Mixin(value = FuzedClusterProjectileBlockItem.class, remap = false)
-public abstract class ClusterDescriptionMixin {
+public abstract class ClusterDescriptionMixin extends net.minecraft.world.item.BlockItem {
+    protected ClusterDescriptionMixin(net.minecraft.world.level.block.Block block, Item.Properties properties) {
+        super(block, properties);
+    }
+
+    @Override public Component getName(ItemStack stack) {
+        return com.cbcatfix.munitions.ClusterPayload.FLAK.equals(stack.get(DataComponentRegistry.CLUSTER_PROJECTILE))
+            ? Component.translatable("item.cbcatfix.cluster_flak") : super.getName(stack);
+    }
+
     @Inject(method = "appendHoverText", at = @At("HEAD"), cancellable = true)
     private void cbcatfix$orderedDescription(ItemStack stack, Item.TooltipContext context,
             List<Component> lines, TooltipFlag flag, CallbackInfo ci) {
@@ -31,6 +40,8 @@ public abstract class ClusterDescriptionMixin {
         lines.add(Component.empty());
         lines.add(Component.translatable("tooltip.cbcatfix.cluster.properties").withStyle(net.minecraft.ChatFormatting.GRAY));
         String payload = stack.get(DataComponentRegistry.CLUSTER_PROJECTILE);
+        if (com.cbcatfix.munitions.ClusterPayload.FLAK.equals(payload))
+            com.cbcatfix.client.AmmunitionDescriptions.text(lines, "tooltip.cbcatfix.cluster.flak_behavior", 1);
         if (payload != null) lines.add(Component.translatable("tooltip.cbcatfix.cluster.payload")
             .append(": ").append(Component.translatable(payload)).withStyle(net.minecraft.ChatFormatting.GOLD));
         lines.add(Component.literal("  ").append(Component.translatable("tooltip.cbcatfix.cluster.count")).append(": 8").withStyle(net.minecraft.ChatFormatting.GOLD));

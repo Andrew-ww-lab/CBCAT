@@ -11,13 +11,23 @@ import java.util.ArrayList;
 /** Only CBCAT's payload components; Create still matches and consumes the recipe. */
 public final class ClusterPayload {
     public static final int SUBMUNITION_COUNT = com.cbcatfix.balance.BalanceDefaults.CLUSTER_RECIPE_COUNT;
+    public static final String FLAK = "tooltip.cbcatfix.cluster.flak";
+    private static final java.util.List<String> ACTIVE_TYPES = java.util.List.of(
+        "tooltip.cbc_at.ha_he", "tooltip.cbc_at.ha_hef", FLAK, "tooltip.cbc_at.ha_smoke");
+
+    public static com.dsvv.cbcat.cannon.heavy_autocannon.munitions.AbstractFuzedHeavyAutocannonProjectileItem part(String type) {
+        if (FLAK.equals(type)) return CbcatFixMunitions.HEAVY_FLAK_ITEM.get();
+        var nativePart = ExtraDataRegister.clusterParts(type);
+        return nativePart == null ? null : nativePart.get();
+    }
+
     private ClusterPayload() {}
 
     public static java.util.List<ItemStack> creativeVariants(ItemStack rocket) {
         if (!(rocket.getItem() instanceof BigClusterRocketItem)) return java.util.List.of(rocket);
         var variants = new ArrayList<ItemStack>();
-        for (String type : java.util.List.of("tooltip.cbc_at.ha_smoke", "tooltip.cbc_at.ha_he", "tooltip.cbc_at.ha_hef", "tooltip.cbc_at.ha_heat")) {
-            if (ExtraDataRegister.clusterParts(type) == null) continue;
+        for (String type : ACTIVE_TYPES) {
+            if (part(type) == null) continue;
             var copy = rocket.copy();
             var payload = copy.getOrDefault(CBCDataComponents.PROJECTILE, ItemContainerContents.EMPTY).copyOne();
             payload.set(DataComponentRegistry.CLUSTER_PROJECTILE, type);
@@ -34,7 +44,7 @@ public final class ClusterPayload {
         for (var block : java.util.List.of(com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK,
                 com.dsvv.cbcat.registry.BlockRegister.CLUSTER_CARTRIDGE_BLOCK,
                 com.dsvv.cbcat.registry.BlockRegister.CLUSTER_CASELESS_BLOCK)) {
-            for (String type : java.util.List.of("tooltip.cbc_at.ha_he", "tooltip.cbc_at.ha_hef", "tooltip.cbc_at.ha_heat", "tooltip.cbc_at.ha_smoke")) {
+            for (String type : ACTIVE_TYPES) {
                 var stack = block.asStack();
                 stack.set(DataComponentRegistry.CLUSTER_PROJECTILE, type);
                 stack.set(DataComponentRegistry.CLUSTER_FUZES, ItemContainerContents.fromItems(java.util.Collections.nCopies(8,
@@ -52,12 +62,23 @@ public final class ClusterPayload {
     public static ItemStack assemble(CraftingInput input, ItemStack result) {
         String type = result.get(DataComponentRegistry.CLUSTER_PROJECTILE);
         if (type == null) return ItemStack.EMPTY;
+        var item = part(type);
+        if (item == null) return ItemStack.EMPTY;
+        var plain = item.getDefaultInstance();
+        plain.remove(CBCDataComponents.FUZE);
         var fuzes = new ArrayList<ItemStack>(SUBMUNITION_COUNT);
         for (int slot = 0; slot < input.size(); slot++) {
             ItemStack stack = input.getItem(slot);
-            if (stack.isEmpty() || !type.equals(ExtraDataRegister.clusterPartsReverse(stack.getItem()))) continue;
+            if (stack.isEmpty() || stack.getItem() != item) continue;
             ItemStack fuze = stack.getOrDefault(CBCDataComponents.FUZE, ItemContainerContents.EMPTY).copyOne();
             if (fuze.isEmpty()) return ItemStack.EMPTY;
+            if (FLAK.equals(type)) {
+                // The CBCAT cluster stores one payload type and eight fuze stacks.
+                // Reject additions that the saved shell cannot represent.
+                var withoutFuze = stack.copyWithCount(1);
+                withoutFuze.remove(CBCDataComponents.FUZE);
+                if (!ItemStack.isSameItemSameComponents(withoutFuze, plain)) return ItemStack.EMPTY;
+            }
             fuzes.add(fuze);
         }
         if (fuzes.size() != SUBMUNITION_COUNT) return ItemStack.EMPTY;

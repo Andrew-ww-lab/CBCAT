@@ -1,86 +1,75 @@
 {
   "credit": "Made with Blockbench",
   "textures": {
-    "side": "cbcatfix:block/projectile/flak_shell",
-    "top": "cbcatfix:block/projectile/flak_shell_top",
-    "bottom": "cbcatfix:block/projectile/flak_shell_bottom",
-    "particle": "cbcatfix:block/projectile/flak_shell"
+    "round": "cbcatfix:item/ha_flak",
+    "particle": "#round"
   },
   "elements": [
     {
       "from": [
-        6.25,
+        6,
         0,
-        6.25
+        6
       ],
       "to": [
-        9.75,
+        10,
         8,
-        9.75
+        10
       ],
-      "rotation": {
-        "angle": 0,
-        "axis": "y",
-        "origin": [
-          6,
-          0,
-          6
-        ]
-      },
       "faces": {
         "north": {
           "uv": [
-            6.25,
             0,
-            9.75,
-            8
+            0,
+            8,
+            16
           ],
-          "texture": "#side"
+          "texture": "#round"
         },
         "east": {
           "uv": [
-            6.25,
             0,
-            9.75,
-            8
+            0,
+            8,
+            16
           ],
-          "texture": "#side"
+          "texture": "#round"
         },
         "south": {
           "uv": [
-            6.25,
             0,
-            9.75,
-            8
+            0,
+            8,
+            16
           ],
-          "texture": "#side"
+          "texture": "#round"
         },
         "west": {
           "uv": [
-            6.25,
             0,
-            9.75,
-            8
+            0,
+            8,
+            16
           ],
-          "texture": "#side"
+          "texture": "#round"
         },
         "up": {
           "uv": [
-            6.25,
-            6.25,
-            9.75,
-            9.75
+            8,
+            0,
+            16,
+            8
           ],
-          "texture": "#top"
+          "texture": "#round"
         },
         "down": {
           "uv": [
-            6.25,
-            6.25,
-            9.75,
-            9.75
+            8,
+            8,
+            16,
+            16
           ],
-          "texture": "#bottom"
+          "texture": "#round"
         }
       }
     }

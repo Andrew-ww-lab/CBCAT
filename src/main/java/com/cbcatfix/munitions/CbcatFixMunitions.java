@@ -19,12 +19,25 @@ import rbasamoyai.createbigcannons.index.CBCMunitionPropertiesHandlers;
 public class CbcatFixMunitions {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, com.cbcatfix.CbcatFix.MOD_ID);
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, com.cbcatfix.CbcatFix.MOD_ID);
+    public static final DeferredHolder<Item, com.cbcatfix.rocket.RocketControlModule> ROCKET_CONTROL_MODULE =
+        ITEMS.register("rocket_control_module", com.cbcatfix.rocket.RocketControlModule::new);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, com.cbcatfix.CbcatFix.MOD_ID);
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, com.cbcatfix.CbcatFix.MOD_ID);
     public static final DeferredHolder<EntityType<?>, EntityType<FlakFragmentBurst>> FLAK_FRAGMENT_BURST = ENTITY_TYPES.register("flak_fragment_burst",
         () -> EntityType.Builder.<FlakFragmentBurst>of(FlakFragmentBurst::new, MobCategory.MISC).sized(0.2f, 0.2f).fireImmune().clientTrackingRange(16).updateInterval(1).build("flak_fragment_burst"));
     public static final DeferredHolder<EntityType<?>, EntityType<HeavyFlakProjectile>> HEAVY_FLAK_PROJECTILE = ENTITY_TYPES.register("ha_flak_projectile",
         () -> EntityType.Builder.<HeavyFlakProjectile>of(HeavyFlakProjectile::new, MobCategory.MISC).sized(0.2f, 0.2f).fireImmune().clientTrackingRange(16).updateInterval(1).build("ha_flak_projectile"));
+    public static final DeferredHolder<Item, Item> INCOMPLETE_HEAVY_CARTRIDGE = ITEMS.register("incomplete_heavy_cartridge",
+        () -> new Item(new Item.Properties()) {
+            @Override public net.minecraft.network.chat.Component getName(net.minecraft.world.item.ItemStack stack) {
+                var contents = stack.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER,
+                    net.minecraft.world.item.component.ItemContainerContents.EMPTY).stream().toList();
+                if (contents.size() != 2) return super.getName(stack);
+                String stage = contents.get(1).getCount() == 2 ? "filled" : "partial";
+                boolean strong = contents.get(1).is(rbasamoyai.createbigcannons.index.CBCItems.NITROPOWDER.get());
+                return net.minecraft.network.chat.Component.translatable("item.cbcatfix.cartridge." + stage + (strong ? ".strong" : ".standard"));
+            }
+        });
     public static final DeferredHolder<Item, HeavyFlakProjectileItem> HEAVY_FLAK_ITEM = ITEMS.register("ha_flak_item", () -> new HeavyFlakProjectileItem(new Item.Properties()));
     public static final DeferredHolder<EntityType<?>, EntityType<MediumFlakRocketProjectile>> MEDIUM_FLAK_ROCKET_PROJECTILE = ENTITY_TYPES.register("medium_flak_rocket",
         () -> EntityType.Builder.<MediumFlakRocketProjectile>of(MediumFlakRocketProjectile::new, MobCategory.MISC).sized(0.8f, 0.8f).fireImmune().clientTrackingRange(16).updateInterval(1).build("medium_flak_rocket"));
@@ -38,6 +51,26 @@ public class CbcatFixMunitions {
     public static final DeferredHolder<Block, HEATShellBlock> HEAT_SHELL = BLOCKS.register("heat_shell",
         () -> new HEATShellBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f))
     );
+    public static final DeferredHolder<Block, com.dsvv.cbcat.cannon.medium_rocketpod.MediumRocketPodBarrelBlock> MEDIUM_ROCKET_POD = BLOCKS.register("medium_rocket_pod",
+        () -> new com.dsvv.cbcat.cannon.medium_rocketpod.MediumRocketPodBarrelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5, 6).noOcclusion(),
+            rbasamoyai.createbigcannons.index.CBCAutocannonMaterials.STEEL));
+    public static final DeferredHolder<Item, net.minecraft.world.item.BlockItem> MEDIUM_ROCKET_POD_ITEM = ITEMS.register("medium_rocket_pod",
+        () -> new net.minecraft.world.item.BlockItem(MEDIUM_ROCKET_POD.get(), new Item.Properties()));
+    public static final DeferredHolder<Block, com.dsvv.cbcat.cannon.medium_rocketpod.breech.MediumRocketPodBreechBlock> MEDIUM_ROCKET_POD_BREECH = BLOCKS.register("medium_rocket_pod_breech",
+        () -> new com.dsvv.cbcat.cannon.medium_rocketpod.breech.MediumRocketPodBreechBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5, 6).noOcclusion(),
+            rbasamoyai.createbigcannons.index.CBCAutocannonMaterials.STEEL));
+    public static final DeferredHolder<Item, net.minecraft.world.item.BlockItem> MEDIUM_ROCKET_POD_BREECH_ITEM = ITEMS.register("medium_rocket_pod_breech",
+        () -> new net.minecraft.world.item.BlockItem(MEDIUM_ROCKET_POD_BREECH.get(), new Item.Properties()));
+    public static final DeferredHolder<Block, com.dsvv.cbcat.cannon.medium_rocketpod.MediumRocketPodBarrelBlock> LARGE_ROCKET_POD = BLOCKS.register("large_rocket_pod",
+        () -> new com.dsvv.cbcat.cannon.medium_rocketpod.MediumRocketPodBarrelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5, 6).noOcclusion(),
+            rbasamoyai.createbigcannons.index.CBCAutocannonMaterials.STEEL));
+    public static final DeferredHolder<Item, net.minecraft.world.item.BlockItem> LARGE_ROCKET_POD_ITEM = ITEMS.register("large_rocket_pod",
+        () -> new net.minecraft.world.item.BlockItem(LARGE_ROCKET_POD.get(), new Item.Properties()));
+    public static final DeferredHolder<Block, com.dsvv.cbcat.cannon.medium_rocketpod.breech.MediumRocketPodBreechBlock> LARGE_ROCKET_POD_BREECH = BLOCKS.register("large_rocket_pod_breech",
+        () -> new com.dsvv.cbcat.cannon.medium_rocketpod.breech.MediumRocketPodBreechBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5, 6).noOcclusion(),
+            rbasamoyai.createbigcannons.index.CBCAutocannonMaterials.STEEL));
+    public static final DeferredHolder<Item, net.minecraft.world.item.BlockItem> LARGE_ROCKET_POD_BREECH_ITEM = ITEMS.register("large_rocket_pod_breech",
+        () -> new net.minecraft.world.item.BlockItem(LARGE_ROCKET_POD_BREECH.get(), new Item.Properties()));
     public static final DeferredHolder<Block, BigRocketRailBlock> BIG_ROCKET_RAIL = BLOCKS.register("big_rocket_rail",
         () -> new BigRocketRailBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f),
             rbasamoyai.createbigcannons.index.CBCAutocannonMaterials.STEEL)
@@ -135,6 +168,10 @@ public class CbcatFixMunitions {
     public static final DeferredHolder<EntityType<?>, EntityType<BigClusterRocketProjectile>> BIG_CLUSTER_ROCKET_PROJECTILE = ENTITY_TYPES.register("big_cluster_rocket",
         () -> EntityType.Builder.<BigClusterRocketProjectile>of(BigClusterRocketProjectile::new, MobCategory.MISC).sized(0.8f, 0.8f).fireImmune().clientTrackingRange(16).updateInterval(1).build("big_cluster_rocket"));
     public static final DeferredHolder<Item, BigClusterRocketItem> BIG_CLUSTER_ROCKET_ITEM = ITEMS.register("big_cluster_rocket", () -> new BigClusterRocketItem(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROCKET_PROPELLANT_MIXTURE = ITEMS.register("rocket_propellant_mixture",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> SOLID_ROCKET_PROPELLANT = ITEMS.register("solid_rocket_propellant",
+        () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> SMALL_ROCKET_PROPELLANT = ITEMS.register("small_rocket_propellant",
         () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> MEDIUM_ROCKET_PROPELLANT = ITEMS.register("medium_rocket_propellant",

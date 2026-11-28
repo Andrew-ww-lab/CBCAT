@@ -1,0 +1,51 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "item": "cbc_at:heavy_autocannon_empty_cartridge"
+  },
+  "loops": 2,
+  "results": [
+    {
+      "id": "cbcatfix:incomplete_heavy_cartridge",
+      "components": {
+        "minecraft:container": [
+          {
+            "slot": 0,
+            "item": {
+              "id": "cbc_at:heavy_autocannon_empty_cartridge",
+              "count": 1
+            }
+          },
+          {
+            "slot": 1,
+            "item": {
+              "id": "minecraft:gunpowder",
+              "count": 2
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "cbcatfix:incomplete_heavy_cartridge"
+        },
+        {
+          "item": "minecraft:gunpowder"
+        }
+      ],
+      "results": [
+        {
+          "id": "cbcatfix:incomplete_heavy_cartridge"
+        }
+      ]
+    }
+  ],
+  "transitional_item": {
+    "id": "cbcatfix:incomplete_heavy_cartridge"
+  }
+}

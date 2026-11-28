@@ -131,9 +131,8 @@ final class FlakAirburstChecks {
             var small=RocketProjectileFactory.create(smallStack,level);small.setPos(origin);small.setDeltaMovement(8,0,0);
             ((com.cbcatfix.mixin.RocketDetonationInvoker)small).cbcatfix$detonate(origin);
             ((com.cbcatfix.mixin.RocketDetonationInvoker)small).cbcatfix$detonate(origin);
-            var smallBursts=level.getEntitiesOfClass(FlakFragmentBurst.class,bounds);
-            require(smallBursts.size()==1 && smallBursts.getFirst().getSubProjectileCount()==32*payload,"small FLAK uses shared payload exactly once");
-            require(smallBursts.getFirst().getMaximumTravelDistance() == 5, "small payload retains five-block range");
+            var smallBursts=level.getEntitiesOfClass(rbasamoyai.createbigcannons.munitions.autocannon.flak.FlakBurst.class,bounds);
+            require(smallBursts.size()==1 && !(smallBursts.getFirst() instanceof FlakFragmentBurst), "small rocket releases one native CBC flak burst");
             smallBursts.forEach(net.minecraft.world.entity.Entity::discard);
         }
         return checks + FlakCoverChecks.run(level, origin) + AirburstLifecycleChecks.run(level, origin);

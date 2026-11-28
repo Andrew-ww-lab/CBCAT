@@ -1,14 +1,71 @@
 package com.cbcatfix.rocket;
 
+import com.cbcatfix.munitions.CbcatFixMunitions;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import rbasamoyai.createbigcannons.munitions.AbstractCannonProjectile;
 
 /** Per-projectile state; no global entity caches and no second authoritative orientation. */
 public final class RocketFlightState {
-    public RocketSeeker seeker;
     public boolean activeRadarEquipped;
-    double angularSpeed;
+    public ItemStack controlModule = ItemStack.EMPTY;
+    public int propellantCount;
+    private CompoundTag legacySeeker;
+
+    public void saveEquipment(CompoundTag tag, HolderLookup.Provider registries) {
+        saveClearance(tag);
+        if (propellantCount > 0) tag.putInt("CbcatFixPropellantCount", propellantCount);
+        if (!controlModule.isEmpty()) tag.put("CbcatFixControlModule", controlModule.save(registries));
+        if (legacySeeker != null) tag.put("CbcatFixSeeker", legacySeeker.copy());
+        tag.putBoolean("CbcatFixActiveRadarEquipped", activeRadarEquipped);
+    }
+
+    public void loadEquipment(CompoundTag tag, HolderLookup.Provider registries) {
+        loadClearance(tag);
+        propellantCount = Math.clamp(tag.getInt("CbcatFixPropellantCount"), 0, 7);
+        controlModule = ItemStack.parseOptional(registries, tag.getCompound("CbcatFixControlModule"));
+        activeRadarEquipped = controlModule.is(CbcatFixMunitions.ROCKET_CONTROL_MODULE.get());
+        legacySeeker = tag.contains("CbcatFixSeeker", net.minecraft.nbt.Tag.TAG_COMPOUND) ? tag.getCompound("CbcatFixSeeker").copy() : null;
+    }
+
+    public record SavedDurability(float maximum, float current) {}
+
+    /** Before version 2 durability was relative to the old maximum. Version 3 persists the maximum itself. */
+    public static SavedDurability readDurability(CompoundTag tag, float classDefault) {
+        int version = tag.getInt("CbcatFixMechanicsVersion");
+        float savedMaximum = tag.getFloat("CbcatFixMaximumDurability");
+        float maximum = version >= 3 && Float.isFinite(savedMaximum) && savedMaximum > 0 ? savedMaximum : classDefault;
+        if (!tag.contains("CbcatFixDurability")) return new SavedDurability(maximum, maximum);
+        float saved = tag.getFloat("CbcatFixDurability");
+        float current = version < 2
+            ? maximum * Math.clamp(saved / Math.max(1.0f, savedMaximum), 0.0f, 1.0f)
+            : Math.clamp(saved, 0.0f, maximum);
+        return new SavedDurability(maximum, current);
+    }
+
+    public void readMotorMass(CompoundTag tag, int payloadCount) {
+        double saved = tag.getDouble("CbcatFixMotorMassScale");
+        motorMassScale = Double.isFinite(saved) && saved > 0
+            ? Math.clamp(saved, 0.1, 2.0) : RocketBalance.payloadScale(payloadCount);
+    }
+
+    public void writeSpawnFields(RegistryFriendlyByteBuf buffer) {
+        buffer.writeDouble(motorMassScale);
+        buffer.writeFloat(launchMass);
+        buffer.writeBoolean(activeRadarEquipped);
+    }
+
+    public void readSpawnFields(RegistryFriendlyByteBuf buffer) {
+        motorMassScale = buffer.readDouble();
+        launchMass = buffer.readFloat();
+        activeRadarEquipped = buffer.readBoolean();
+    }
+
+    public double angularSpeed;
     public float launchMass;
     public double motorMassScale = 1.0;
     private double clearanceRemaining;
@@ -25,10 +82,10 @@ public final class RocketFlightState {
 
     public boolean hasClearedLauncher() { return clearanceRemaining <= 0; }
 
-    public void saveClearance(net.minecraft.nbt.CompoundTag tag) {
+    public void saveClearance(CompoundTag tag) {
         tag.remove("CbcatFixClearance");
         if (hasClearedLauncher() || clearancePreviousPosition == null) return;
-        var saved = new net.minecraft.nbt.CompoundTag();
+        var saved = new CompoundTag();
         saved.putDouble("Remaining", clearanceRemaining);
         saveVector(saved, "Axis", clearanceAxis);
         saveVector(saved, "Carrier", clearanceCarrierVelocity);
@@ -36,7 +93,7 @@ public final class RocketFlightState {
         tag.put("CbcatFixClearance", saved);
     }
 
-    public void loadClearance(net.minecraft.nbt.CompoundTag tag) {
+    public void loadClearance(CompoundTag tag) {
         var saved = tag.getCompound("CbcatFixClearance");
         clearanceRemaining = 0;
         double remaining = saved.getDouble("Remaining");
@@ -46,13 +103,13 @@ public final class RocketFlightState {
         }
     }
 
-    private static void saveVector(net.minecraft.nbt.CompoundTag tag, String key, Vec3 vector) {
+    private static void saveVector(CompoundTag tag, String key, Vec3 vector) {
         tag.putDouble(key + "X", vector.x);
         tag.putDouble(key + "Y", vector.y);
         tag.putDouble(key + "Z", vector.z);
     }
 
-    private static Vec3 loadVector(net.minecraft.nbt.CompoundTag tag, String key) {
+    private static Vec3 loadVector(CompoundTag tag, String key) {
         double x = tag.getDouble(key + "X"), y = tag.getDouble(key + "Y"), z = tag.getDouble(key + "Z");
         return Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z) ? new Vec3(x, y, z) : Vec3.ZERO;
     }

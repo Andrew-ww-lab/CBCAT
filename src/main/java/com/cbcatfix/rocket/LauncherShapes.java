@@ -3,13 +3,12 @@ package com.cbcatfix.rocket;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
-/** Model-space solids, cached in all six blockstate rotations. Channels are real voids. */
+/** Model-space solids, cached in all six blockstate rotations. Pods use their solid outer envelope. */
 public final class LauncherShapes {
     private static final VoxelShape[][][] SHAPES = new VoxelShape[3][2][6];
     static {
@@ -29,16 +28,7 @@ public final class LauncherShapes {
 
     private static VoxelShape canonical(RocketBalance.Tier tier, boolean breech) {
         if (tier == RocketBalance.Tier.SMALL) {
-            VoxelShape shape = Block.box(0, 0, 1.5, 16, 16, 14.5);
-            double half = RocketMounts.SMALL_HOLE_WIDTH_PX / 2;
-            for (int row = 0; row < RocketMounts.SMALL_ROWS; row++) {
-                for (int column = 0; column < RocketMounts.SMALL_COLUMNS; column++) {
-                    double x = 8 + (column - 1.5) * RocketMounts.SMALL_COLUMN_PITCH_PX;
-                    double z = 8 + (row - 1) * RocketMounts.SMALL_ROW_PITCH_PX;
-                    shape = Shapes.join(shape, Block.box(x-half, 0, z-half, x+half, 16, z+half), BooleanOp.ONLY_FIRST);
-                }
-            }
-            return shape.optimize();
+            return Shapes.block();
         }
         double[][] boxes = tier == RocketBalance.Tier.BIG ? new double[][] {
             {1,0,7,5,16,9}, {11,0,7,15,16,9}, {5,3,8,11,5,10}, {5,11,8,11,13,10}

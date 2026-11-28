@@ -11,6 +11,19 @@ import rbasamoyai.createbigcannons.index.CBCDataComponents;
 import java.util.List;
 
 public final class RocketStackFactory {
+    public static boolean isLegacyIngredient(ItemStack stack) {
+        var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (!id.getNamespace().equals("cbcatfix")) return false;
+        String name = id.getPath();
+        return name.equals("small_rocket_propellant") || name.equals("medium_rocket_propellant")
+            || name.equals("large_rocket_propellant") || (RocketGroundPlacement.isRocket(stack)
+            && (name.endsWith("_double_payload") || name.endsWith("_double_fuel")));
+    }
+
+    public static int capacity(RocketBalance.Tier tier) {
+        return switch (tier) { case SMALL -> 4; case MEDIUM -> 6; case BIG -> 8; };
+    }
+
     private static final String FUEL_TICKS_TAG = "CbcatFixFuelTicks";
     private static final String LIGHTWEIGHT_TAG = "CbcatFixLightweight";
     private static final String ASSEMBLY_FUEL_TAG = "CbcatFixAssemblyFuel";
@@ -36,6 +49,10 @@ public final class RocketStackFactory {
     }
 
     public static int getFuelTicks(ItemStack stack) {
+        if (stack.has(RocketComponents.PROPELLANT.get())) {
+            // Counts describe the assembled item. Class fuel settings apply until configuration balance is approved.
+            return RocketBalance.fullFlightTicks(RocketBalance.tierForRocketItem(stack.getItem()));
+        }
         CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
         if (usesConfiguredFuel(stack)) {
             int full = RocketBalance.fullFlightTicks(RocketBalance.tierForRocketItem(stack.getItem()));

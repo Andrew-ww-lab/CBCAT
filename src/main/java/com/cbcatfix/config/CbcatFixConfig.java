@@ -13,9 +13,6 @@ public final class CbcatFixConfig {
     public static final RocketSettings SMALL_ROCKET = rocketSettings("small", BalanceDefaults.SMALL_ROCKET);
     public static final RocketSettings MEDIUM_ROCKET = rocketSettings("medium", BalanceDefaults.MEDIUM_ROCKET);
     public static final RocketSettings BIG_ROCKET = rocketSettings("big", BalanceDefaults.BIG_ROCKET);
-    public static final ModConfigSpec.DoubleValue GUIDANCE_SPEED_LOSS_PER_DEGREE = guidanceDoubleSetting("speedLossPerTurnDegree", BalanceDefaults.GUIDANCE_SPEED_LOSS_PER_DEGREE, 0.0, 0.1, "Fraction of speed lost for each degree actually turned in one tick.");
-    public static final ModConfigSpec.DoubleValue GUIDANCE_MAX_SPEED_LOSS = guidanceDoubleSetting("maximumSpeedLossPerTick", BalanceDefaults.GUIDANCE_MAX_SPEED_LOSS, 0.0, 0.9, "Maximum fraction of speed a rocket can lose to steering in one tick.");
-    public static final ModConfigSpec.DoubleValue LIGHTWEIGHT_MASS_MULTIPLIER = guidanceDoubleSetting("lightweightMassMultiplier", BalanceDefaults.LIGHTWEIGHT_MASS_MULTIPLIER, 0.1, 1.0, "Mass multiplier for the one-warhead, one-fuel lightweight recipe.");
     public static final ModConfigSpec.DoubleValue LIGHTWEIGHT_FUEL_MULTIPLIER = guidanceDoubleSetting("lightweightFuelMultiplier", BalanceDefaults.LIGHTWEIGHT_FUEL_MULTIPLIER, 0.05, 1.0, "Powered-flight-time multiplier for the one-warhead, one-fuel lightweight recipe.");
     public static final HeatSettings HEAVY_AUTOCANNON_HEAT = heatSettings("heavyAutocannon", BalanceDefaults.HEAVY_AUTOCANNON_HEAT);
     public static final HeatSettings MEDIUM_ROCKET_HEAT = heatSettings("mediumRocket", BalanceDefaults.MEDIUM_ROCKET_HEAT);
@@ -69,17 +66,12 @@ public final class CbcatFixConfig {
     public static final ModConfigSpec.DoubleValue LAUNCHER_SPREAD_MULTIPLIER = gameplay("launchers", "spreadMultiplier", BalanceDefaults.NEUTRAL_MULTIPLIER, 0, 4, "Multiplier after native CBCAT material/barrel-length spread. Native RNG is preserved.");
     public static final ModConfigSpec.DoubleValue LAUNCHER_FIRE_RATE_MULTIPLIER = gameplay("launchers", "fireRateMultiplier", BalanceDefaults.NEUTRAL_MULTIPLIER, 0.1, 4, "Firing-rate multiplier; minimum cooldown is one tick. Large rails retain their slower rate.");
     public static final ModConfigSpec.DoubleValue MULTI_LAUNCHER_BONUS = gameplay("launchers", "extraLaneFireRateBonus", BalanceDefaults.GROUP_FIRE_RATE_BONUS, 0, 1, "Additional firing-rate fraction per attached lane.");
-    public static final ModConfigSpec.BooleanValue GUIDANCE_ENABLED = gameplayFlag("rockets.guidance", "enabled", "Allow rocket steering and launch-time Radar designation.");
-    public static final ModConfigSpec.DoubleValue SEEKER_HALF_ANGLE = gameplay("rockets.guidance", "seekerHalfAngleDegrees", BalanceDefaults.SEEKER_HALF_ANGLE, 1, 85, "Half-angle of the seeker's forward detection cone.");
-    public static final ModConfigSpec.DoubleValue TURN_RATE_MULTIPLIER = gameplay("rockets.guidance", "turnRateMultiplier", BalanceDefaults.NEUTRAL_MULTIPLIER, 0, 4, "Multiplier before speed/mass steering inertia; effective cap 45 degrees/tick.");
     public static final ModConfigSpec.DoubleValue INHERITED_VELOCITY_MULTIPLIER = gameplay("compat.sable", "inheritedVelocityMultiplier", BalanceDefaults.NEUTRAL_MULTIPLIER, 0, 2, "Fraction of native Sable velocity inherited at rocket launch; Sable remains optional.");
     public static final ModConfigSpec.IntValue CLUSTER_SUBMUNITION_COUNT = intEffectSetting("cbcAt.bigCannon.cluster", "submunitionCount", BalanceDefaults.CLUSTER_RECIPE_COUNT, 8, 8);
 
-    public static final ModConfigSpec.DoubleValue LIGHTWEIGHT_SPEED_MULTIPLIER = gameplay("rockets.physics", "lightweightSpeedMultiplier", BalanceDefaults.LIGHTWEIGHT_SPEED_MULTIPLIER, 1, 1.5, "Lightweight powered speed advantage; same 20 blocks/tick powered ceiling applies.");
     public static final ModConfigSpec.IntValue CLUSTER_ROCKET_LIFETIME = intEffectSetting("fix.rockets.cluster", "submunitionLifetimeTicks", 600, 1, 12000);
     public static final ModConfigSpec.DoubleValue CLUSTER_ROCKET_SPEED_SCALE = effectSetting("fix.rockets.cluster", "releaseSpeedScale", 0.5, 0, 2);
     public static final ModConfigSpec.DoubleValue CLUSTER_ROCKET_MAX_SPEED = effectSetting("fix.rockets.cluster", "maximumReleaseSpeed", 4, 0.1, 20);
-    public static final ModConfigSpec.DoubleValue CLUSTER_ROCKET_CONE = effectSetting("fix.rockets.cluster", "releaseConeHalfAngleDegrees", 8, 0, 45);
 
     public static final MunitionSettings HEAVY_AUTOCANNON_FLAK = munitionSettings("fix.heavyAutocannon.flak", BalanceDefaults.HEAVY_AUTOCANNON_HE);
     public static final ModConfigSpec.IntValue HEAVY_FLAK_FRAGMENT_COUNT = intEffectSetting("fix.heavyAutocannon.flak", "fragmentCount", 64, 0, 256);
@@ -109,19 +101,12 @@ public final class CbcatFixConfig {
         return result;
     }
 
-    private static ModConfigSpec.BooleanValue gameplayFlag(String category, String name, String comment) {
-        for (String part : category.split("\\.")) BUILDER.push(part);
-        var result = BUILDER.comment(comment).define(name, BalanceDefaults.GUIDANCE_ENABLED);
-        BUILDER.pop(category.split("\\.").length);
-        return result;
-    }
-
     public static <T> T value(ModConfigSpec.ConfigValue<T> setting) {
         return SPEC.isLoaded() ? setting.get() : setting.getDefault();
     }
 
     private static RocketSettings rocketSettings(String path, BalanceDefaults.Rocket d) {
-        return rocketSettings(path, d.maxSpeed(), d.turnRate(), d.fuelSeconds(), d.health(), d.seekerRange());
+        return rocketSettings(path, d.maxSpeed(), d.fuelSeconds(), d.health());
     }
 
     private static HeatSettings heatSettings(String path, BalanceDefaults.Heat d) {
@@ -154,18 +139,13 @@ public final class CbcatFixConfig {
     private static RocketSettings rocketSettings(
         String name,
         double defaultMaxSpeed,
-        double defaultGuidanceTurnRate,
         double defaultPoweredFlightSeconds,
-        double defaultDurability,
-        double defaultGuidanceRange
+        double defaultDurability
     ) {
         BUILDER.push("rockets").push(name);
         ModConfigSpec.DoubleValue maxSpeed = BUILDER
             .comment("Maximum powered speed in blocks per tick.")
             .defineInRange("maxSpeedBlocksPerTick", defaultMaxSpeed, 0.1, 20.0);
-        ModConfigSpec.DoubleValue guidanceTurnRate = BUILDER
-            .comment("Maximum guided turn rate in degrees per tick.")
-            .defineInRange("guidedTurnRateDegreesPerTick", defaultGuidanceTurnRate, 0.0, 45.0);
         ModConfigSpec.DoubleValue poweredFlightSeconds = BUILDER
             .comment(
                 "Powered flight time in seconds for a long-range rocket.",
@@ -175,12 +155,8 @@ public final class CbcatFixConfig {
         ModConfigSpec.DoubleValue durability = BUILDER
             .comment("Damage required to shoot this rocket down.")
             .defineInRange("durability", defaultDurability, 1.0, 1000.0);
-        ModConfigSpec.DoubleValue guidanceRange = BUILDER
-            .comment("Maximum distance in blocks at which a guided rocket can retain its target.")
-            .defineInRange("maximumGuidanceRangeBlocks", defaultGuidanceRange, 1.0, 4096.0);
         BUILDER.pop(2);
-        return new RocketSettings(maxSpeed, guidanceTurnRate, poweredFlightSeconds, durability,
-            guidanceRange);
+        return new RocketSettings(maxSpeed, poweredFlightSeconds, durability);
     }
 
     private static ModConfigSpec.DoubleValue guidanceDoubleSetting(String name, double value, double min, double max, String comment) {
@@ -333,17 +309,11 @@ public final class CbcatFixConfig {
 
     public record RocketSettings(
         ModConfigSpec.DoubleValue maxSpeedBlocksPerTick,
-        ModConfigSpec.DoubleValue guidedTurnRateDegreesPerTick,
         ModConfigSpec.DoubleValue poweredFlightSeconds,
-        ModConfigSpec.DoubleValue durability,
-        ModConfigSpec.DoubleValue maximumGuidanceRangeBlocks
+        ModConfigSpec.DoubleValue durability
     ) {
         public double maxSpeed() {
             return Math.min(BalanceDefaults.MAX_POWERED_SPEED, value(maxSpeedBlocksPerTick) * value(VELOCITY_MULTIPLIER));
-        }
-
-        public float guidanceTurnRate() {
-            return (float) Math.min(45, value(guidedTurnRateDegreesPerTick) * value(TURN_RATE_MULTIPLIER));
         }
 
         public int poweredFlightTicks() {
@@ -354,9 +324,6 @@ public final class CbcatFixConfig {
             return value(durability).floatValue();
         }
 
-        public double maximumGuidanceRange() {
-            return value(maximumGuidanceRangeBlocks);
-        }
     }
 
     public record HeatSettings(

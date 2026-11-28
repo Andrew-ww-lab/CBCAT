@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "cbcatfix:block/medium_rocket_pod_breech_marked",
+      "x": 0
+    },
+    "facing=down": {
+      "model": "cbcatfix:block/medium_rocket_pod_breech_marked",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "cbcatfix:block/medium_rocket_pod_breech_marked",
+      "x": 90
+    },
+    "facing=east": {
+      "model": "cbcatfix:block/medium_rocket_pod_breech_marked",
+      "y": 90,
+      "x": 90
+    },
+    "facing=south": {
+      "model": "cbcatfix:block/medium_rocket_pod_breech_marked",
+      "x": 270
+    },
+    "facing=west": {
+      "model": "cbcatfix:block/medium_rocket_pod_breech_marked",
+      "y": 90,
+      "x": 270
+    }
+  }
+}

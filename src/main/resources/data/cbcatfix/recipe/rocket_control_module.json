@@ -1,0 +1,6 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "create_radar"}],
+  "type": "create:deploying",
+  "ingredients": [{"item": "create:precision_mechanism"}, {"item": "create:electron_tube"}],
+  "results": [{"id": "cbcatfix:rocket_control_module", "count": 1}]
+}

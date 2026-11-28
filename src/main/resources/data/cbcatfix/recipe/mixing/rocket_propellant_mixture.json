@@ -1,0 +1,17 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "item": "createbigcannons:congealed_nitro"
+    },
+    {
+      "item": "create:cinder_flour"
+    }
+  ],
+  "results": [
+    {
+      "id": "cbcatfix:rocket_propellant_mixture",
+      "count": 1
+    }
+  ]
+}

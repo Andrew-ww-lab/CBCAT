@@ -1,0 +1,8 @@
+{
+  "parent": "cbcatfix:item/cluster_atlas_loaded",
+  "textures": {
+    "atlas": "cbcatfix:item/cluster/flak",
+    "band": "cbc_at:block/projectile_cartridge/cluster_side",
+    "base": "cbc_at:block/projectile_cartridge/cartridge_bottom"
+  }
+}

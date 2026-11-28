@@ -11,6 +11,11 @@ import java.util.List;
 
 @Mixin(targets = "com.dsvv.cbcat.crafting.jei.CBCATJEI", remap = false)
 public class CBCATJEIMixin {
+    @Inject(method = "getMunitionAssemblyRecipes", at = @At("HEAD"), cancellable = true)
+    private void cbcatfix$omitObsoleteRawCasingRecipes(CallbackInfoReturnable<List<RecipeHolder<CraftingRecipe>>> callback) {
+        callback.setReturnValue(List.of());
+    }
+
     @Inject(method="getCaselessMunitionAssemblyRecipes",at=@At("HEAD"),cancellable=true)
     private void cbcatfix$loadedShellRecipes(CallbackInfoReturnable<List<RecipeHolder<CraftingRecipe>>> cir) {
         var result=new java.util.ArrayList<RecipeHolder<CraftingRecipe>>();int index=0;

@@ -3,6 +3,8 @@
 Rocket launcher progression, ammunition, loading assistance and compatibility
 fixes for Create Big Cannons: Advanced Technologies on Minecraft 1.21.1 NeoForge.
 
+See [Developer architecture](docs/ARCHITECTURE.md) for data ownership, integration boundaries and validation.
+
 ## Installation
 
 Install the mod on both client and server, together with Create, Create Big
@@ -16,7 +18,7 @@ Ponder and Registrate. The loader's accepted version ranges are in
 every version combination has been tested.
 
 Sable, Create: Radars, Create: Kaboom, Jade and JEI are optional integrations.
-The development build uses Sable 2.0.6, Radars 5.0-EA-3.1.4,
+The development build uses Sable 2.0.6, Radars 5.1.3-nightly,
 Jade 15.10.6 and JEI 19.27.0.340. Public Radars 0.4.x is not a substitute for
 the Radars 5 API used here. Aeronautics is included in the full development
 profile but is not a required dependency of this mod. Its 1.3.2 bundle includes
@@ -28,7 +30,7 @@ profiles because its Radars adapter uses an incompatible API.
 
 - Payload update: Small Smoke uses the heavy-autocannon smoke shell; Large Cluster retains its selected submunitions
   (8 or 16); Large FLAK uses the existing large FLAK shell effect.
-  All four support lightweight, double-fuel and double-payload recipes.
+  Mechanical Crafters store the supplied charge and propellant quantities on the output item.
 - AP rockets of every size are removed without replacement. Hidden registry
   tombstones let legacy stacks/projectiles disappear without missing-ID failures.
   AP cannon and autocannon ammunition remain available.

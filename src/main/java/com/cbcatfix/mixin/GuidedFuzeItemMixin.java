@@ -17,8 +17,7 @@ public class GuidedFuzeItemMixin {
         CallbackInfoReturnable<Boolean> cir
     ) {
         if (projectile instanceof RocketPayloadAccess) {
-            // Rocket guidance is applied once, at the beginning of the rocket
-            // entity tick. Suppress Create: Radar's later duplicate pass.
+            // Control belongs to the installed module. Preserve native fuze behavior on other ammunition.
             cir.setReturnValue(false);
         }
     }

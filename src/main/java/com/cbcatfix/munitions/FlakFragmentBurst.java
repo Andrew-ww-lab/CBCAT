@@ -7,6 +7,10 @@ import rbasamoyai.createbigcannons.munitions.autocannon.flak.FlakBurst;
 
 /** CBC fragment collisions and armor rules, with an isolated FLAK balance profile. */
 public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.neoforge.entity.IEntityWithComplexSpawn {
+    // Terrain balance shared by all FLAK sizes, including existing worlds.
+    private static final double BLOCK_ENERGY_COST_SCALE = 4.0;
+    private static final double BLOCK_DAMAGE_SCALE = 0.25;
+
     private static final int MAX_CONTACTS_PER_TICK = 128;
     private final java.util.Map<rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst.SubProjectile, Double> traveledDistances = new java.util.IdentityHashMap<>();
 
@@ -134,7 +138,7 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
             double incidence = Math.max(0.05, -fullVelocity.normalize().dot(net.minecraft.world.phys.Vec3.atLowerCornerOf(blockHit.getDirection().getNormal())));
             double energy = ballistics.durabilityMass() * speed;
             // CBC big-cannon durability loss expressed in momentum units, with the approved cover multiplier.
-            double cost = (1 + hardnessPenalty) * toughness / incidence
+            double cost = BLOCK_ENERGY_COST_SCALE * (1 + hardnessPenalty) * toughness / incidence
                 * com.cbcatfix.config.CbcatFixConfig.value(com.cbcatfix.config.CbcatFixConfig.FLAK_ENERGY_LOSS);
             applyBlockImpact(blockHit, fragment);
             if (!level().getBlockState(pos).isAir() || toughness >= stoppingToughness()
@@ -221,7 +225,7 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
         if (state.getDestroySpeed(level(), pos) != -1 && canDestroyBlock(state)
                 && rbasamoyai.createbigcannons.munitions.ProjectileDamageHooks.canDamageTerrain(level(), pos)) {
             rbasamoyai.createbigcannons.CreateBigCannons.BLOCK_DAMAGE.damageBlock(pos.immutable(),
-                (float) damage, state, level(), rbasamoyai.createbigcannons.base.PartialBlockDamageManager::voidBlock);
+                (float) (damage * BLOCK_DAMAGE_SCALE), state, level(), rbasamoyai.createbigcannons.base.PartialBlockDamageManager::voidBlock);
         }
         // One native CBC impact event for this real collision, using the pre-destruction material.
         var point = hit.getLocation();

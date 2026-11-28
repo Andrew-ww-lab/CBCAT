@@ -21,9 +21,11 @@ public class RocketBlockEntityRenderer extends SafeBlockEntityRenderer<RocketBlo
         var tier = RocketBlock.tier(state);
         var facing = RocketGeometry.horizontalFacing(state.getValue(RocketBlock.FACING));
         var rockets = blockEntity.getRockets();
+        boolean independent = blockEntity.isIndependent();
         for (int slot = 0; slot < rockets.size(); slot++) {
-            var center = RocketGeometry.bodyCenter(tier, facing, slot, blockEntity.isIndependent());
-            RocketModelRenderer.render(itemRenderer, rockets.get(slot), tier, facing, center, state, pose, buffers, light);
+            var center = RocketGeometry.bodyCenter(tier, facing, slot, independent);
+            RocketModelRenderer.render(itemRenderer, rockets.get(slot), tier, facing, center, state, pose, buffers, light,
+                !independent);
         }
     }
 

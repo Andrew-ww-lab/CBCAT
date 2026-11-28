@@ -12,7 +12,6 @@ public final class RocketDamage {
         RocketPayloadAccess payload = (RocketPayloadAccess) rocket;
         ((RocketEngineAccess) rocket).cbcatfix$setEngineDisabled(true);
         payload.cbcatfix$setPoweredFlightTicks(0);
-        payload.cbcatfix$breakGuidance();
         if (rocket instanceof com.dsvv.cbcat.cannon.rocketpod.munitions.AbstractRocket<?> small) {
             small.setFuel(0);
         } else if (rocket instanceof com.dsvv.cbcat.cannon.medium_rocketpod.munitions.AbstractMediumRocket<?> medium) {

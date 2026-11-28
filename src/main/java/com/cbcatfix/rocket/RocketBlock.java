@@ -113,6 +113,16 @@ public class RocketBlock extends FuzedProjectileBlock<RocketBlockEntity, RocketB
             int slot = selectedSlot(level, state, pos, hit, player, rocketBlockEntity);
             rocketBlockEntity.selectRocket(slot);
             try {
+                Direction facing = RocketGeometry.horizontalFacing(state.getValue(FACING));
+                var center = RocketGeometry.bodyCenter(tier(state), facing, slot, rocketBlockEntity.isIndependent());
+                var hitOffset = hit.getLocation().subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(pos)).subtract(center);
+                boolean body = hitOffset.dot(net.minecraft.world.phys.Vec3.atLowerCornerOf(facing.getNormal()))
+                    <= RocketGeometry.bodyLength(tier(state)) * 0.5 - 0.125;
+                if (body && hand == InteractionHand.MAIN_HAND
+                    && RocketControlModule.interact(rocketBlockEntity.getSelectedRocket(), held, player)) {
+                    if (!level.isClientSide()) rocketBlockEntity.setChangedAndSync();
+                    return ItemInteractionResult.sidedSuccess(level.isClientSide());
+                }
                 return super.useItemOn(held, state, level, pos, player, hand, hit);
             } finally {
                 rocketBlockEntity.clearSelection();
@@ -243,15 +253,12 @@ public class RocketBlock extends FuzedProjectileBlock<RocketBlockEntity, RocketB
     }
 
     public static RocketBalance.Tier tier(BlockState state) {
-        return RocketBalance.Tier.values()[Math.clamp(state.getValue(TIER), 0, RocketBalance.Tier.values().length - 1)];
+        return RocketBalance.Tier.fromStoredIndex(state.getValue(TIER));
     }
 
     public static int capacity(RocketBalance.Tier tier) {
-        return switch (tier) {
-            case SMALL -> 12;
-            case MEDIUM -> 4;
-            case BIG -> 1;
-        };
+        int side = RocketGeometry.stackSide(tier);
+        return side * side;
     }
 
     @Override

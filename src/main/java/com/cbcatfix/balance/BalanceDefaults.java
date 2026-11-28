@@ -4,14 +4,10 @@ package com.cbcatfix.balance;
 public final class BalanceDefaults {
     private BalanceDefaults() {}
     public static final double NEUTRAL_MULTIPLIER = 1.0;
-    public static final boolean GUIDANCE_ENABLED = true;
 
-    public static final Rocket SMALL_ROCKET = new Rocket(9, 36.0, 1.5, 10.0, 256.0);
-    public static final Rocket MEDIUM_ROCKET = new Rocket(6, 18.0, 6.0, 20.0, 768.0);
-    public static final Rocket BIG_ROCKET = new Rocket(4.5, 4.0, 18.0, 40.0, 1536.0);
-    public static final double GUIDANCE_SPEED_LOSS_PER_DEGREE = 0.003;
-    public static final double GUIDANCE_MAX_SPEED_LOSS = 0.15;
-    public static final double LIGHTWEIGHT_MASS_MULTIPLIER = 0.6;
+    public static final Rocket SMALL_ROCKET = new Rocket(9, 1.5, 10.0);
+    public static final Rocket MEDIUM_ROCKET = new Rocket(6, 6.0, 20.0);
+    public static final Rocket BIG_ROCKET = new Rocket(4.5, 18.0, 40.0);
     public static final double LIGHTWEIGHT_FUEL_MULTIPLIER = 0.5;
     public static final Heat HEAVY_AUTOCANNON_HEAT = new Heat(1.5, 3.5, 6.0, 20.0, 5.0, 50.0);
     public static final Heat MEDIUM_ROCKET_HEAT = new Heat(1.5, 3.5, 8.0, 20.0, 5.0, 50.0);
@@ -55,7 +51,7 @@ public final class BalanceDefaults {
     public static final double SMALL_FIRE_RATE = 0.3375;
     public static final double MEDIUM_FIRE_RATE = 0.375;
     public static final double BIG_FIRE_RATE = 0.25;
-    public static final int SMALL_LAUNCHER_MIN_LENGTH = 2;
+    public static final int SMALL_LAUNCHER_MIN_LENGTH = 1;
     public static final int SMALL_LAUNCHER_MAX_LENGTH = 3;
     public static final int MEDIUM_LAUNCHER_MAX_LENGTH = 5;
     public static final int BIG_LAUNCHER_MAX_LENGTH = 8;
@@ -74,8 +70,6 @@ public final class BalanceDefaults {
     public static final double GROUP_FIRE_RATE_BONUS = 0.25;
     public static final double CARRIER_OVERSPEED_DRAG = 0.035;
     public static final double ANGULAR_RESPONSE = 0.25;
-    public static final double SEEKER_HALF_ANGLE = 30.0;
-    public static final double SEEKER_LEAD_TICKS = 20.0;
     public static final int CLUSTER_RECIPE_COUNT = 8;
     public static final double MAX_POWERED_SPEED = 20.0;
     public static final int MAX_FUEL_TICKS = 2400;
@@ -84,14 +78,13 @@ public final class BalanceDefaults {
     public static final double SOFT_SPEED_LOSS = 0.12;
     public static final float FRAGILE_HULL_DAMAGE = 1;
     public static final float SOFT_HULL_DAMAGE = 2;
-    public static final double LIGHTWEIGHT_SPEED_MULTIPLIER = 1.2;
     public static final double LAUNCH_CLEARANCE_MARGIN = 1.0 / 16.0;
     public static final Airframe SMALL_AIRFRAME = new Airframe(-0.035, 0.035);
     public static final Airframe MEDIUM_AIRFRAME = new Airframe(-0.04, 0.015);
     public static final Airframe BIG_AIRFRAME = new Airframe(-0.045, 0.006);
     public record Airframe(double gravity, double drag) {}
 
-    public record Rocket(double maxSpeed, double turnRate, double fuelSeconds, double health, double seekerRange) {}
+    public record Rocket(double maxSpeed, double fuelSeconds, double health) {}
     public record Heat(double blockPower, double entityPower, double jetLength, double jetEnergy, double jetPenetration, double jetDamage) {}
     public record Munition(double damage, double knockback, double gravity, double drag, boolean quadratic, double mass, double penetration, double toughness, double deflection) {}
     public record BigMunition(double damage, double knockback, double gravity, double drag, boolean quadratic, double mass, double penetration, double toughness, double deflection, double addedCharge, double minimumCharge, boolean canSquib, double recoil) {}

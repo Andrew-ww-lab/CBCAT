@@ -53,7 +53,7 @@ public class RocketBodyExtensionBlock extends DirectionalBlock implements IWrenc
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        RocketBalance.Tier tier = tier(state);
+        RocketBalance.Tier tier = RocketBlock.tier(state);
         boolean independent = state.getValue(INDEPENDENT);
         int count = independent ? 1 : RocketBlock.capacity(tier);
         // Collision must be state-only: Sable caches it without a complete world.
@@ -144,17 +144,11 @@ public class RocketBodyExtensionBlock extends DirectionalBlock implements IWrenc
                     root.pos().getZ() - pos.getZ()
                 ))
             .orElseGet(() -> {
-                RocketBalance.Tier tier = tier(fallbackState);
+                RocketBalance.Tier tier = RocketBlock.tier(fallbackState);
                 return RocketGeometry.segmentShape(
                     tier, RocketGeometry.horizontalFacing(fallbackState.getValue(FACING))
                 );
             });
-    }
-
-    private static RocketBalance.Tier tier(BlockState state) {
-        return RocketBalance.Tier.values()[Math.clamp(
-            state.getValue(TIER), 0, RocketBalance.Tier.values().length - 1
-        )];
     }
 
     private static BlockHitResult rootHit(BlockHitResult hit, BlockPos rootPos) {

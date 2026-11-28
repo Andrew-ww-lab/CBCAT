@@ -22,16 +22,16 @@ public final class RocketBalance {
 
         ItemContainerContents payload = rocketStack.getOrDefault(CBCDataComponents.PROJECTILE, ItemContainerContents.EMPTY);
         ItemStack warhead = payload.copyOne();
-        int payloadCount = warhead.isEmpty() ? 1 : Math.clamp(warhead.getCount(), 1, 2);
+        int payloadCount = warhead.isEmpty() ? 1 : Math.clamp(warhead.getCount(), 1, 3);
         ItemStack fuze = rocketStack.getOrDefault(CBCDataComponents.FUZE, ItemContainerContents.EMPTY).copyOne();
-        payloadAccess.cbcatfix$flightState().activeRadarEquipped = RocketSeekerEquipment.hasActiveRadar(rocketStack);
-        if (!payloadAccess.cbcatfix$flightState().activeRadarEquipped)
-            SableGuidanceCompat.initializeAtLaunch(fuze, projectile);
+        payloadAccess.cbcatfix$flightState().propellantCount = rocketStack.getOrDefault(com.cbcatfix.rocket.RocketComponents.PROPELLANT.get(), 0);
+        payloadAccess.cbcatfix$flightState().controlModule = RocketControlModule.installed(rocketStack);
+        payloadAccess.cbcatfix$flightState().activeRadarEquipped = payloadAccess.cbcatfix$flightState().controlModule.is(
+            com.cbcatfix.munitions.CbcatFixMunitions.ROCKET_CONTROL_MODULE.get());
         boolean armorPiercing = isArmorPiercing(warhead);
         payloadAccess.cbcatfix$configurePayload(payloadCount, fuze, armorPiercing);
 
-        Tier tier = tierForProjectile(projectile);
-        payloadAccess.cbcatfix$configureFlight(maxSpeed(rocketStack), guidanceTurnRate(tier));
+        payloadAccess.cbcatfix$configureFlight(maxSpeed(rocketStack));
         payloadAccess.cbcatfix$configureDurability(maximumDurability(rocketStack));
 
         int fuel = RocketStackFactory.getFuelTicks(rocketStack);
@@ -43,12 +43,9 @@ public final class RocketBalance {
         }
 
         float payloadScale = payloadScale(payloadCount);
-        float weightScale = RocketStackFactory.isLightweight(rocketStack)
-            ? CbcatFixConfig.value(CbcatFixConfig.LIGHTWEIGHT_MASS_MULTIPLIER).floatValue() : 1.0f;
-        // Lightweight construction changes carrier mass independently of payload scaling.
         projectile.setProjectileMass(projectile.getProjectileMass() * payloadScale);
-        payloadAccess.cbcatfix$flightState().launchMass = projectile.getProjectileMass() * weightScale;
-        payloadAccess.cbcatfix$flightState().motorMassScale = payloadScale * weightScale;
+        payloadAccess.cbcatfix$flightState().launchMass = projectile.getProjectileMass();
+        payloadAccess.cbcatfix$flightState().motorMassScale = payloadScale;
         AbstractCannonProjectileAccess damageAccess = (AbstractCannonProjectileAccess) projectile;
         damageAccess.cbcatfix$setDamage(damageAccess.cbcatfix$getDamage() * payloadScale
             * CbcatFixConfig.value(CbcatFixConfig.ROCKET_DAMAGE_MULTIPLIER).floatValue());
@@ -87,17 +84,11 @@ public final class RocketBalance {
     }
 
     public static double maxSpeed(ItemStack stack) {
-        double speed = maxSpeed(tierForRocketItem(stack.getItem()));
-        return Math.min(com.cbcatfix.balance.BalanceDefaults.MAX_POWERED_SPEED, speed * (RocketStackFactory.isLightweight(stack)
-            ? CbcatFixConfig.value(CbcatFixConfig.LIGHTWEIGHT_SPEED_MULTIPLIER) : 1.0));
+        return maxSpeed(tierForRocketItem(stack.getItem()));
     }
 
     public static double maxSpeed(Tier tier) {
         return CbcatFixConfig.settings(tier).maxSpeed();
-    }
-
-    public static float guidanceTurnRate(Tier tier) {
-        return CbcatFixConfig.settings(tier).guidanceTurnRate();
     }
 
     public static int fullFlightTicks(Tier tier) {
@@ -145,6 +136,12 @@ public final class RocketBalance {
     public enum Tier {
         SMALL,
         MEDIUM,
-        BIG
+        BIG;
+
+        private static final Tier[] STORED_ORDER = values();
+
+        static Tier fromStoredIndex(int index) {
+            return STORED_ORDER[Math.clamp(index, 0, STORED_ORDER.length - 1)];
+        }
     }
 }

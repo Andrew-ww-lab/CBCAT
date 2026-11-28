@@ -67,9 +67,23 @@ final class RocketPlacementChecks {
                 level.setBlock(pos, state, 3);
                 var be = (RocketBlockEntity) level.getBlockEntity(pos);
                 var root = new RocketTargetResolver.Root(pos, state, be);
+                int columns = switch (tier) { case SMALL -> 4; case MEDIUM -> 3; case BIG -> 2; };
+                check(RocketBlock.capacity(tier) == columns * columns, "square pile capacity");
                 for (int slot = 0; slot < RocketBlock.capacity(tier); slot++) {
                     var candidate = RocketPlacementCandidate.pile(root, held);
                     check(candidate != null && candidate.center().equals(RocketGeometry.bodyCenter(tier, facing, slot, false)), "next stack frame");
+                    if (tier == RocketBalance.Tier.BIG) {
+                        var right = net.minecraft.world.phys.Vec3.atLowerCornerOf(facing.getClockWise().getNormal());
+                        double column = candidate.center().subtract(0.5, 0, 0.5).dot(right);
+                        check(column * 16 == (slot % 2 - 0.5) * 6.25 && candidate.center().y * 16 == (slot / 2 + 0.5) * 6.25,
+                            "large stack allows six pixels per body plus folded fins");
+                    }
+                    if (slot > 0) {
+                        var delta = candidate.center().subtract(RocketGeometry.bodyCenter(tier, facing, slot - 1, false));
+                        check(slot % columns == 0 ? delta.y > 0 : delta.y == 0 && delta.dot(
+                            net.minecraft.world.phys.Vec3.atLowerCornerOf(facing.getClockWise().getNormal())) > 0,
+                            "next slot fills rightward or starts a higher row");
+                    }
                     check(be.getRockets().size() == slot && held.getCount() == 5, "stack preview read only");
                     check(be.addRocket(held), "stack accepts predicted rocket");
                 }

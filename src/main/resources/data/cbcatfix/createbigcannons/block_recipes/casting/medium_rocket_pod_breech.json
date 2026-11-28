@@ -1,0 +1,8 @@
+{
+    "fluid":  {
+                  "tag":  "c:molten_steel"
+              },
+    "cast_shape":  "cbcatfix:medium_rocket_pod_breech",
+    "result":  "cbcatfix:unbored_medium_rocket_pod_breech",
+    "type":  "createbigcannons:cannon_casting"
+}

@@ -7,7 +7,7 @@ public interface RocketPayloadAccess {
 
     void cbcatfix$configurePayload(int payloadCount, ItemStack fuze, boolean armorPiercing);
 
-    void cbcatfix$configureFlight(double maxPoweredSpeed, float guidanceTurnRate);
+    void cbcatfix$configureFlight(double maxPoweredSpeed);
 
     void cbcatfix$setPoweredFlightTicks(int poweredFlightTicks);
 
@@ -15,7 +15,6 @@ public interface RocketPayloadAccess {
 
     double cbcatfix$getMaxPoweredSpeed();
 
-    float cbcatfix$getGuidanceTurnRate();
 
     int cbcatfix$getPoweredFlightTicks();
 
@@ -29,7 +28,4 @@ public interface RocketPayloadAccess {
 
     boolean cbcatfix$isArmorPiercing();
 
-    boolean cbcatfix$hasGuidance();
-
-    void cbcatfix$breakGuidance();
 }

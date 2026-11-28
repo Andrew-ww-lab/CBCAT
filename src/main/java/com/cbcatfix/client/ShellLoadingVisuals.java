@@ -9,7 +9,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
-@EventBusSubscriber(modid = "cbcatfix", value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = "cbcatfix", value = Dist.CLIENT)
 public final class ShellLoadingVisuals {
     private static final ResourceLocation LOADING = ResourceLocation.parse("cbcatfix:shell_loading");
 

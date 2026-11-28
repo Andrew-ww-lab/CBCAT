@@ -4,7 +4,6 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.world.phys.Vec3;
 import rbasamoyai.createbigcannons.munitions.AbstractCannonProjectile;
 import rbasamoyai.createbigcannons.effects.particles.smoke.CannonSmokeParticleData;
-import rbasamoyai.createbigcannons.effects.particles.smoke.TrailSmokeParticleData;
 
 /** Authoritative forward/rear transform and lightweight exhaust for flying rockets. */
 public final class RocketFlightEffects {
@@ -71,7 +70,8 @@ public final class RocketFlightEffects {
     }
 
     public static void spawnExhaust(AbstractCannonProjectile rocket) {
-        if (!rocket.level().isClientSide() || rocket.isInGround()) {
+        if (!rocket.level().isClientSide() || rocket.isInGround() || !(rocket instanceof RocketPayloadAccess payload)
+            || payload.cbcatfix$getPoweredFlightTicks() <= 0) {
             return;
         }
         Vec3 forward = forward(rocket);
@@ -82,23 +82,20 @@ public final class RocketFlightEffects {
         state.previousRear = rear;
         // Do not draw a long trail across a teleport or an initial spawn position.
         if (previousRear.distanceToSqr(rear) > 4096.0) previousRear = rear;
-        boolean powered = rocket instanceof RocketPayloadAccess payload && payload.cbcatfix$getPoweredFlightTicks() > 0;
         int lifetime = tier == RocketBalance.Tier.SMALL
             ? 80 + rocket.level().random.nextInt(20)
             : 100 + rocket.level().random.nextInt(30);
-        ParticleOptions particle = powered
-            ? new CannonSmokeParticleData(
+        ParticleOptions particle = new CannonSmokeParticleData(
                 tier == RocketBalance.Tier.SMALL ? 2.0f : 4.0f,
                 tier == RocketBalance.Tier.SMALL ? 0.25f : 0.33f,
                 lifetime,
                 tier == RocketBalance.Tier.SMALL ? 0.66f : 0.75f
-            )
-            : new TrailSmokeParticleData(lifetime);
+            );
 
         // Restore CBCAT's dense interpolated trail appearance, but cap it well
         // below the old 30 particles/tick and anchor it to the corrected rear.
         int emissions = Math.clamp((int) Math.ceil(previousRear.distanceTo(rear) * 4.0), 3, 8);
-        Vec3 rearwardVelocity = powered ? forward.scale(-0.01) : Vec3.ZERO;
+        Vec3 rearwardVelocity = forward.scale(-0.01);
         for (int index = 0; index < emissions; index++) {
             double partial = emissions == 1 ? 1.0 : (double) index / (emissions - 1);
             Vec3 position = previousRear.lerp(rear, partial);

@@ -56,8 +56,8 @@ public class RocketMountLaunchMixin {
         if (com.cbcatfix.rocket.LauncherTransfer.isLocked(breech)
             || com.cbcatfix.rocket.LauncherTransfer.isLocked(level, entity.blockPosition())) { ci.cancel(); return; }
         if (!(breech instanceof MountedRocketStorage storage)) return;
-        int slot = storage.cbcatfix$firstOccupiedSlot();
-        if (slot < 0) return;
+        int slot = ((com.cbcatfix.rocket.LauncherReadiness)cannon).cbcatfix$armedSlot(cannon.getStartPos(), storage);
+        if (slot < 0) { ci.cancel(); return; }
         int usableLength = RocketMounts.length(cannon);
         cbcatfix$bodyLength = RocketGeometry.bodyLength(RocketMounts.tier(breech));
         if (usableLength < cbcatfix$bodyLength) { ci.cancel(); return; }
@@ -83,7 +83,6 @@ public class RocketMountLaunchMixin {
         target = "Lnet/minecraft/server/level/ServerLevel;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z"))
     private boolean cbcatfix$spawnFromMountedFrame(ServerLevel level, Entity entity) {
         if (cbcatfix$launchCenter != null && entity instanceof AbstractCannonProjectile rocket) {
-            com.cbcatfix.rocket.RocketLaunchGuidance.initialize(cbcatfix$launchItem, rocket, cbcatfix$carrier);
             double speed = com.cbcatfix.balance.BalanceDefaults.EJECTION_SPEED; // Small ejection impulse; the existing force integrator supplies motor thrust.
             rocket.setPos(cbcatfix$launchCenter);
             ((com.cbcatfix.rocket.RocketPayloadAccess) rocket).cbcatfix$flightState().beginClearance(
@@ -154,12 +153,26 @@ public class RocketMountLaunchMixin {
         return level.sendParticles(player, particle, force, x, y, z, count, dx, dy, dz, speed);
     }
 
+    @Redirect(method = "fireShot", at = @At(value = "INVOKE", target = "Lcom/dsvv/cbcat/cannon/medium_rocketpod/breech/MediumRocketPodBreechBlockEntity;extractNextInput()Lnet/minecraft/world/item/ItemStack;"), require = 0)
+    private ItemStack cbcatfix$takeMediumRocketPodBreechBlockEntity(com.dsvv.cbcat.cannon.medium_rocketpod.breech.MediumRocketPodBreechBlockEntity breech) {
+        var stack = cbcatfix$launchStorage.cbcatfix$rocketInSlot(cbcatfix$launchSlot);
+        cbcatfix$launchStorage.cbcatfix$setRocketInSlot(cbcatfix$launchSlot, ItemStack.EMPTY);
+        return stack;
+    }
+
+    @Redirect(method = "fireShot", at = @At(value = "INVOKE", target = "Lcom/dsvv/cbcat/cannon/rocketpod/breech/RocketPodBreechBlockEntity;extractNextInput()Lnet/minecraft/world/item/ItemStack;"), require = 0)
+    private ItemStack cbcatfix$takeRocketPodBreechBlockEntity(com.dsvv.cbcat.cannon.rocketpod.breech.RocketPodBreechBlockEntity breech) {
+        var stack = cbcatfix$launchStorage.cbcatfix$rocketInSlot(cbcatfix$launchSlot);
+        cbcatfix$launchStorage.cbcatfix$setRocketInSlot(cbcatfix$launchSlot, ItemStack.EMPTY);
+        return stack;
+    }
+
     @Inject(method = "insertItemIntoCannon", at = @At("HEAD"), cancellable = true)
     private void cbcatfix$loadAnyFreeSlot(ItemStack stack, boolean simulate, CallbackInfoReturnable<ItemStack> cir) {
         var cannon = (AbstractMountedCannonContraption) (Object) this;
         var breech = cannon.presentBlockEntities.get(cannon.getStartPos());
         if (!(breech instanceof MountedRocketStorage)) return;
-        var inventory = new MountedRocketItemHandler(breech);
+        var inventory = new MountedRocketItemHandler(breech, cannon);
         ItemStack remaining = stack;
         for (int slot = 0; slot < inventory.getSlots() && !remaining.isEmpty(); slot++) {
             remaining = inventory.insertItem(slot, remaining, simulate);

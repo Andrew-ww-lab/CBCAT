@@ -1,5 +1,7 @@
 package com.cbcatfix.mixin;
 
+import rbasamoyai.createbigcannons.munitions.AbstractCannonProjectile;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -12,14 +14,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.cbcatfix.rocket.RocketPayloadAccess;
 import com.cbcatfix.rocket.RocketBalance;
 import com.cbcatfix.rocket.RocketFlightEffects;
-import com.cbcatfix.rocket.SableGuidanceCompat;
+import com.cbcatfix.compat.RadarFuzes;
 import com.dsvv.cbcat.cannon.medium_rocketpod.munitions.AbstractMediumRocket;
 import com.dsvv.cbcat.cannon.medium_rocketpod.munitions.AbstractMediumFuzedRocket;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import com.cbcatfix.rocket.RocketFlightState;
-import com.cbcatfix.rocket.RocketSeeker;
 import com.cbcatfix.rocket.RocketSteering;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -43,7 +44,7 @@ public abstract class AbstractMediumRocketFlightMixin extends rbasamoyai.createb
     @Unique private int cbcatfix$payloadCount = 1;
     @Unique private ItemStack cbcatfix$universalFuze = ItemStack.EMPTY;
     @Unique private double cbcatfix$maxPoweredSpeed = RocketBalance.maxSpeed(RocketBalance.Tier.MEDIUM);
-    @Unique private float cbcatfix$guidanceTurnRate = RocketBalance.guidanceTurnRate(RocketBalance.Tier.MEDIUM);
+    @Unique private float cbcatfix$legacyTurnRate;
     @Unique private int cbcatfix$poweredFlightTicks = -1;
     @Unique private float cbcatfix$maximumDurability = RocketBalance.maximumDurability(RocketBalance.Tier.MEDIUM);
     @Unique private float cbcatfix$durability = this.cbcatfix$maximumDurability;
@@ -52,7 +53,7 @@ public abstract class AbstractMediumRocketFlightMixin extends rbasamoyai.createb
 
     @Override
     public void cbcatfix$configurePayload(int payloadCount, ItemStack fuze, boolean armorPiercing) {
-        this.cbcatfix$payloadCount = Math.clamp(payloadCount, 1, 2);
+        this.cbcatfix$payloadCount = Math.clamp(payloadCount, 1, 3);
         // Explosive rockets already own a mutable fuze in the native superclass.
         this.cbcatfix$universalFuze = (Object) this instanceof AbstractMediumFuzedRocket<?> ? ItemStack.EMPTY : fuze.copy();
         this.cbcatfix$armorPiercing = armorPiercing;
@@ -65,9 +66,8 @@ public abstract class AbstractMediumRocketFlightMixin extends rbasamoyai.createb
     }
 
     @Override
-    public void cbcatfix$configureFlight(double maxPoweredSpeed, float guidanceTurnRate) {
+    public void cbcatfix$configureFlight(double maxPoweredSpeed) {
         this.cbcatfix$maxPoweredSpeed = maxPoweredSpeed;
-        this.cbcatfix$guidanceTurnRate = guidanceTurnRate;
     }
 
     @Override
@@ -78,11 +78,6 @@ public abstract class AbstractMediumRocketFlightMixin extends rbasamoyai.createb
     @Override
     public double cbcatfix$getMaxPoweredSpeed() {
         return this.cbcatfix$maxPoweredSpeed;
-    }
-
-    @Override
-    public float cbcatfix$getGuidanceTurnRate() {
-        return this.cbcatfix$guidanceTurnRate;
     }
 
     @Override
@@ -110,19 +105,6 @@ public abstract class AbstractMediumRocketFlightMixin extends rbasamoyai.createb
             (rbasamoyai.createbigcannons.munitions.AbstractCannonProjectile) (Object) this);
     }
 
-    @Override
-    public boolean cbcatfix$hasGuidance() {
-        return !this.cbcatfix$guidanceBroken
-            && this.cbcatfix$flightState.seeker != null;
-    }
-
-    @Override
-    public void cbcatfix$breakGuidance() {
-        if (this.cbcatfix$hasGuidance()) {
-            this.cbcatfix$guidanceBroken = true;
-        }
-    }
-
     @Inject(method = "getForces", at = @At("HEAD"), cancellable = true, remap = false)
     private void cbcatfix$flyStraightWhileFueled(Vec3 position, Vec3 velocity, CallbackInfoReturnable<Vec3> cir) {
         if (this.cbcatfix$getPoweredFlightTicks() <= 0) {
@@ -144,6 +126,7 @@ public abstract class AbstractMediumRocketFlightMixin extends rbasamoyai.createb
         AbstractMediumRocket<?> rocket = (AbstractMediumRocket<?>) (Object) this;
         RocketFlightEffects.initializeOrientation(rocket);
         this.cbcatfix$flightState.beginTick(rocket);
+        if (!this.cbcatfix$guidanceBroken) RocketSteering.tick(rocket);
         if (((com.cbcatfix.rocket.RocketEngineAccess) this).cbcatfix$isEngineDisabled()) {
             this.cbcatfix$poweredFlightTicks = 0;
             this.fuel = 0;
@@ -151,9 +134,6 @@ public abstract class AbstractMediumRocketFlightMixin extends rbasamoyai.createb
         }
         if (this.cbcatfix$poweredFlightTicks >= 0) {
             this.fuel = (byte) (this.cbcatfix$poweredFlightTicks > 0 ? 2 : 0);
-        }
-        if (!rocket.level().isClientSide() && this.cbcatfix$hasGuidance()) {
-            RocketSteering.tick(rocket);
         }
     }
 
@@ -167,7 +147,7 @@ public abstract class AbstractMediumRocketFlightMixin extends rbasamoyai.createb
         if (!(rocket instanceof AbstractMediumFuzedRocket<?>)
             && !rocket.level().isClientSide()
             && this.cbcatfix$universalFuze.getItem() instanceof FuzeItem fuze
-            && !SableGuidanceCompat.isGuidedFuze(this.cbcatfix$universalFuze)
+            && !RadarFuzes.isGuidedFuze(this.cbcatfix$universalFuze)
             && fuze.onProjectileTick(this.cbcatfix$universalFuze, rocket)) {
             com.cbcatfix.rocket.RocketDamage.disableEngine(rocket);
         }
@@ -199,16 +179,12 @@ public abstract class AbstractMediumRocketFlightMixin extends rbasamoyai.createb
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"), remap = false)
     private void cbcatfix$saveBalancedPayload(CompoundTag tag, CallbackInfo ci) {
         tag.putInt("CbcatFixMechanicsVersion", 3);
-        this.cbcatfix$flightState.saveClearance(tag);
-        tag.putBoolean("CbcatFixActiveRadarEquipped", this.cbcatfix$flightState.activeRadarEquipped);
+        this.cbcatfix$flightState.saveEquipment(tag, this.registryAccess());
         tag.putFloat("CbcatFixMaximumDurability", this.cbcatfix$maximumDurability);
         tag.putDouble("CbcatFixMotorMassScale", this.cbcatfix$flightState.motorMassScale);
-        if (this.cbcatfix$flightState.seeker != null) {
-            tag.put("CbcatFixSeeker", this.cbcatfix$flightState.seeker.save());
-        }
         tag.putInt("CbcatFixPayloadCount", this.cbcatfix$payloadCount);
         tag.putDouble("CbcatFixMaxPoweredSpeed", this.cbcatfix$maxPoweredSpeed);
-        tag.putFloat("CbcatFixGuidanceTurnRate", this.cbcatfix$guidanceTurnRate);
+        tag.putFloat("CbcatFixGuidanceTurnRate", this.cbcatfix$legacyTurnRate);
         tag.putInt("CbcatFixPoweredFlightTicks", this.cbcatfix$getPoweredFlightTicks());
         tag.putFloat("CbcatFixDurability", this.cbcatfix$durability);
         tag.putBoolean("CbcatFixArmorPiercing", this.cbcatfix$armorPiercing);
@@ -220,16 +196,14 @@ public abstract class AbstractMediumRocketFlightMixin extends rbasamoyai.createb
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"), remap = false)
     private void cbcatfix$loadBalancedPayload(CompoundTag tag, CallbackInfo ci) {
-        this.cbcatfix$flightState.loadClearance(tag);
-        this.cbcatfix$flightState.activeRadarEquipped = tag.getBoolean("CbcatFixActiveRadarEquipped");
-        this.cbcatfix$flightState.seeker = RocketSeeker.load(tag.getCompound("CbcatFixSeeker"));
+        this.cbcatfix$flightState.loadEquipment(tag, this.registryAccess());
         this.fuel = tag.getByte("Fuel");
-        this.cbcatfix$payloadCount = Math.clamp(tag.getInt("CbcatFixPayloadCount"), 1, 2);
+        this.cbcatfix$payloadCount = Math.clamp(tag.getInt("CbcatFixPayloadCount"), 1, 3);
         if (tag.contains("CbcatFixMaxPoweredSpeed")) {
             this.cbcatfix$maxPoweredSpeed = tag.getDouble("CbcatFixMaxPoweredSpeed");
         }
         if (tag.contains("CbcatFixGuidanceTurnRate")) {
-            this.cbcatfix$guidanceTurnRate = tag.getFloat("CbcatFixGuidanceTurnRate");
+            this.cbcatfix$legacyTurnRate = tag.getFloat("CbcatFixGuidanceTurnRate");
         }
         this.cbcatfix$poweredFlightTicks = tag.contains("CbcatFixPoweredFlightTicks")
             ? Math.max(0, tag.getInt("CbcatFixPoweredFlightTicks"))
@@ -238,22 +212,11 @@ public abstract class AbstractMediumRocketFlightMixin extends rbasamoyai.createb
             || (Object) this instanceof com.cbcatfix.munitions.BigHERocketProjectile
             || (Object) this instanceof com.cbcatfix.munitions.BigHEATRocketProjectile
             ? RocketBalance.Tier.BIG : RocketBalance.Tier.MEDIUM;
-        this.cbcatfix$maximumDurability = RocketBalance.maximumDurability(tier);
-        float savedMaximum = tag.getFloat("CbcatFixMaximumDurability");
-        if (tag.getInt("CbcatFixMechanicsVersion") >= 3 && Float.isFinite(savedMaximum) && savedMaximum > 0)
-            this.cbcatfix$maximumDurability = savedMaximum;
-        double motorMass = tag.getDouble("CbcatFixMotorMassScale");
-        this.cbcatfix$flightState.motorMassScale = Double.isFinite(motorMass) && motorMass > 0
-            ? Math.clamp(motorMass, 0.1, 2.0) : RocketBalance.payloadScale(this.cbcatfix$payloadCount);
-        this.cbcatfix$durability = tag.contains("CbcatFixDurability")
-            ? Math.clamp(tag.getFloat("CbcatFixDurability"), 0.0f, this.cbcatfix$maximumDurability)
-            : this.cbcatfix$maximumDurability;
+        var condition = RocketFlightState.readDurability(tag, RocketBalance.maximumDurability(tier));
+        this.cbcatfix$maximumDurability = condition.maximum();
+        this.cbcatfix$durability = condition.current();
+        this.cbcatfix$flightState.readMotorMass(tag, this.cbcatfix$payloadCount);
         this.cbcatfix$armorPiercing = tag.getBoolean("CbcatFixArmorPiercing");
-        if (tag.getInt("CbcatFixMechanicsVersion") < 2 && tag.contains("CbcatFixDurability")) {
-            float oldMaximum = Math.max(1.0f, tag.getFloat("CbcatFixMaximumDurability"));
-            this.cbcatfix$durability = this.cbcatfix$maximumDurability
-                * Math.clamp(tag.getFloat("CbcatFixDurability") / oldMaximum, 0.0f, 1.0f);
-        }
         this.cbcatfix$guidanceBroken = tag.getBoolean("CbcatFixGuidanceBroken");
         this.cbcatfix$universalFuze = ItemStack.EMPTY;
         if (!((Object) this instanceof AbstractMediumFuzedRocket<?>) && tag.contains("CbcatFixUniversalFuze", Tag.TAG_COMPOUND)) {
@@ -268,26 +231,24 @@ public abstract class AbstractMediumRocketFlightMixin extends rbasamoyai.createb
     private void cbcatfix$writeBalancedFlight(RegistryFriendlyByteBuf buffer, CallbackInfo ci) {
         buffer.writeVarInt(this.cbcatfix$getPoweredFlightTicks());
         buffer.writeDouble(this.cbcatfix$maxPoweredSpeed);
-        buffer.writeFloat(this.cbcatfix$guidanceTurnRate);
+        buffer.writeFloat(this.cbcatfix$legacyTurnRate);
         buffer.writeFloat(this.cbcatfix$durability);
         buffer.writeFloat(this.cbcatfix$maximumDurability);
         buffer.writeBoolean(this.cbcatfix$armorPiercing);
         buffer.writeBoolean(this.cbcatfix$guidanceBroken);
-        buffer.writeDouble(this.cbcatfix$flightState.motorMassScale);
-        buffer.writeFloat(this.cbcatfix$flightState.launchMass);
+        this.cbcatfix$flightState.writeSpawnFields(buffer);
     }
 
     @Inject(method = "baseReadSpawnData", at = @At("TAIL"), remap = false)
     private void cbcatfix$readBalancedFlight(RegistryFriendlyByteBuf buffer, CallbackInfo ci) {
         this.cbcatfix$poweredFlightTicks = buffer.readVarInt();
         this.cbcatfix$maxPoweredSpeed = buffer.readDouble();
-        this.cbcatfix$guidanceTurnRate = buffer.readFloat();
+        this.cbcatfix$legacyTurnRate = buffer.readFloat();
         this.cbcatfix$durability = buffer.readFloat();
         this.cbcatfix$maximumDurability = buffer.readFloat();
         this.cbcatfix$armorPiercing = buffer.readBoolean();
         this.cbcatfix$guidanceBroken = buffer.readBoolean();
-        this.cbcatfix$flightState.motorMassScale = buffer.readDouble();
-        this.cbcatfix$flightState.launchMass = buffer.readFloat();
+        this.cbcatfix$flightState.readSpawnFields(buffer);
     }
 
     @Inject(method = "onTickRotate", at = @At("HEAD"), cancellable = true, remap = false)

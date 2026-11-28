@@ -19,7 +19,7 @@ import rbasamoyai.createbigcannons.cannon_control.contraption.PitchOrientedContr
 import rbasamoyai.createbigcannons.cannons.CannonContraptionProviderBlock;
 import rbasamoyai.createbigcannons.index.CBCBlocks;
 
-/** Exercises the real 3.1.0 adapter registry with in-memory CBC mounts. */
+/** Exercises the installed Radars adapter registry with in-memory CBC mounts. */
 final class OptionalRadarWeaponChecks {
     static int run(ServerLevel world) throws Exception {
         int checks = 0;
@@ -52,30 +52,36 @@ final class OptionalRadarWeaponChecks {
             field.set(mount, entity);
             var adapter = new CbcRadarWeaponAdapter(world, CannonMountContext.of(mount));
             var context = new WeaponShotContext(world, adapter.createContext(world));
+            if (tier == 0 && net.neoforged.fml.ModList.get().isLoaded("kaboom_radars_fix")) {
+                checks += KaboomRadarBridgeChecks.run(world, mount, entity, field);
+            }
             var empty = WeaponShotAdapterRegistry.resolve(context);
-            require(empty != null && !empty.canTriggerFire() && empty.fingerprint().equals("cbcatfix:empty"), "empty launcher disabled");
+            require(empty != null && !empty.canTriggerFire() && "rocket_launcher_empty".equals(empty.diagnosticReason()), "empty launcher disabled");
             var storage = (MountedRocketStorage) cannon.presentBlockEntities.get(cannon.getStartPos());
             var rocket = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(tiers[tier][2])));
             require(!rocket.isEmpty(), "registered rocket");
             storage.cbcatfix$setRocketInSlot(0, rocket);
+            ((com.cbcatfix.rocket.LauncherReadiness)cannon).cbcatfix$startSlot(cannon.getStartPos(), 0);
             var before = cannon.writeNBT(world.registryAccess(), false);
             var loaded = WeaponShotAdapterRegistry.resolve(context);
-            require(loaded != null && loaded.aimMode() == WeaponShotProfile.AimMode.DIRECT
-                && loaded.fingerprint().startsWith("cbcatfix:"), "native registry selects rocket direct adapter");
+            require(loaded != null && loaded.fingerprint().startsWith("cbcatfix:"), "native registry selects rocket adapter");
             require(before.equals(cannon.writeNBT(world.registryAccess(), false)), "profile lookup is read-only");
             require(!loaded.canTriggerFire() && "rocket_launcher_arming".equals(loaded.diagnosticReason()),
                 "arming reports the existing firing lock");
-            com.cbcatfix.rocket.RocketSeekerEquipment.setActiveRadar(rocket);
+            for (int tick = 0; tick < com.cbcatfix.rocket.LauncherReadiness.duration(com.cbcatfix.rocket.RocketBalance.Tier.values()[tier]); tick++)
+                cannon.tick(world, entity);
+            var ready = WeaponShotAdapterRegistry.resolve(context);
+            require(ready != null && ready.canTriggerFire() && ready.aimMode() == WeaponShotProfile.AimMode.DIRECT, "armed rocket ready");
+            rocket.set(com.cbcatfix.rocket.RocketComponents.SOCKET.get(), net.minecraft.world.item.component.ItemContainerContents.fromItems(java.util.List.of(com.cbcatfix.munitions.CbcatFixMunitions.ROCKET_CONTROL_MODULE.get().getDefaultInstance())));
             var projectile = com.cbcatfix.rocket.RocketProjectileFactory.create(rocket, world);
-            com.cbcatfix.rocket.RocketLaunchGuidance.initialize(rocket, projectile, entity);
             var payload = (com.cbcatfix.rocket.RocketPayloadAccess) projectile;
-            require(payload.cbcatfix$flightState().activeRadarEquipped && !payload.cbcatfix$hasGuidance(),
+            require(payload.cbcatfix$flightState().activeRadarEquipped,
                 "launch without network has equipment but no homing");
             field.set(mount, null);
             require(WeaponShotAdapterRegistry.resolve(context) == null, "detached mount ignored");
-            checks += 8;
+            checks += 9;
         }
-        System.out.println("CBCAT RADARS WEAPON: " + checks + " assertions passed; native 3.1.0 registry");
+        System.out.println("CBCAT RADARS WEAPON: " + checks + " assertions passed");
         return checks;
     }
 

@@ -38,11 +38,41 @@ public final class LauncherAssembly {
         return forward.getAxis().isHorizontal() ? forward.getClockWise() : Direction.EAST;
     }
 
+    /** CBC assembles from the mount anchor, which may be any section of a lane. */
+    private static boolean hasSeparateMount(Level level, BlockPos section, BlockPos mainAnchor) {
+        if (section.equals(mainAnchor)) return false;
+        for (Direction direction : Direction.values()) {
+            var fixed = level.getBlockState(section.relative(direction.getOpposite()));
+            if (rbasamoyai.createbigcannons.index.CBCBlocks.FIXED_CANNON_MOUNT.has(fixed)
+                && fixed.getValue(BlockStateProperties.FACING) == direction) return true;
+            if (!direction.getAxis().isVertical()) continue;
+            var rotating = level.getBlockState(section.relative(direction, 2));
+            if (rbasamoyai.createbigcannons.index.CBCBlocks.CANNON_MOUNT.has(rotating)
+                && rotating.getValue(BlockStateProperties.VERTICAL_DIRECTION) == direction) return true;
+        }
+        return false;
+    }
+
+    private static boolean independentlyMountedLane(Level level, BlockPos root, BlockPos mainAnchor) {
+        if (!(level.getBlockEntity(root) instanceof MountedRocketStorage)) return false;
+        var breech = level.getBlockEntity(root);
+        var facing = breech.getBlockState().getValue(BlockStateProperties.FACING);
+        int length = RocketMounts.length(breech);
+        for (int i = 0; i < length; i++) {
+            if (hasSeparateMount(level, root.relative(facing, i), mainAnchor)) return true;
+        }
+        return false;
+    }
+
     public static void attachSides(AbstractMountedCannonContraption main, Level level, BlockPos anchor)
         throws AssemblyException {
         BlockEntity breech = main.presentBlockEntities.get(main.getStartPos());
         if (!(breech instanceof MountedRocketStorage)) return;
         validateLength(main, RocketMounts.tier(breech));
+        for (BlockPos part : main.getBlocks().keySet()) {
+            if (hasSeparateMount(level, anchor.offset(part), anchor))
+                throw failure("conflicting_mount", anchor.offset(part));
+        }
         if (RocketMounts.tier(breech) == RocketBalance.Tier.BIG) return;
         BlockPos worldRoot = anchor.offset(main.getStartPos());
         Direction forward = main.initialOrientation();
@@ -53,13 +83,19 @@ public final class LauncherAssembly {
         // Collect/validate both sides before changing the parent; a failed assembly never removes world blocks.
         var sides = new java.util.LinkedHashMap<BlockPos, AbstractMountedCannonContraption>(2);
         for (int sign : new int[] {-1, 1}) {
-            BlockPos sideRoot = worldRoot.relative(right, sign);
+            Direction sideFace = sign > 0 ? right : right.getOpposite();
+            BlockPos sideRoot = worldRoot.relative(sideFace);
             BlockEntity side = level.getBlockEntity(sideRoot);
-            if (!(side instanceof MountedRocketStorage)) continue;
+            if (!(side instanceof MountedRocketStorage) || independentlyMountedLane(level, sideRoot, anchor)) continue;
+            boolean pod = breech.getBlockState().getBlock() instanceof com.dsvv.cbcat.cannon.rocketpod.RocketPodBlock
+                || RocketMounts.podSide(breech.getBlockState()) > 0;
+            if (pod && !PodWelds.hasSideWeld(level, worldRoot, forward, length, sideFace)) continue;
             if (RocketMounts.tier(side) != RocketMounts.tier(breech)
                 || side.getBlockState().getValue(BlockStateProperties.FACING) != forward)
                 throw failure("incompatible_side", sideRoot);
-            if (level.getBlockEntity(worldRoot.relative(right, sign * 2)) instanceof MountedRocketStorage)
+            BlockPos outer = worldRoot.relative(right, sign * 2);
+            if (level.getBlockEntity(outer) instanceof MountedRocketStorage && !independentlyMountedLane(level, outer, anchor)
+                && (!pod || PodWelds.hasSideWeld(level, sideRoot, forward, length, sideFace)))
                 throw failure("too_many_launchers", sideRoot);
             AbstractMountedCannonContraption lane = main instanceof MountedRocketPodContraption
                 ? new MountedRocketPodContraption() : new MountedMediumRocketRailContraption();
@@ -131,6 +167,7 @@ public final class LauncherAssembly {
                 BlockPos pos = hit.relative(search, step);
                 var candidate = states.apply(pos);
                 if (candidate == null || !candidate.hasProperty(BlockStateProperties.FACING)
+                    || RocketMounts.podSide(candidate) != RocketMounts.podSide(state)
                     || candidate.getValue(BlockStateProperties.FACING).getAxis() != axis
                     || (small ? !(candidate.getBlock() instanceof com.dsvv.cbcat.cannon.rocketpod.RocketPodBlock)
                         : !(candidate.getBlock() instanceof com.dsvv.cbcat.cannon.medium_rocketpod.MediumRocketPodBlock))) break;

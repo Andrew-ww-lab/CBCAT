@@ -1,0 +1,40 @@
+{
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": false,
+  "category": "misc",
+  "key": {
+    "F": {
+      "item": "cbcatfix:solid_rocket_propellant"
+    },
+    "I": {
+      "item": "create:iron_sheet"
+    },
+    "N": {
+      "item": "minecraft:iron_nugget"
+    },
+    "W": {
+      "item": "cbc_at:ha_smoke_item"
+    }
+  },
+  "pattern": [
+    "  I ",
+    "F NW",
+    "  I "
+  ],
+  "result": {
+    "id": "cbcatfix:small_smoke_rocket",
+    "count": 1,
+    "components": {
+      "createbigcannons:projectile": [
+        {
+          "slot": 0,
+          "item": {
+            "id": "cbc_at:ha_smoke_item",
+            "count": 1
+          }
+        }
+      ],
+      "cbcatfix:propellant_count": 1
+    }
+  }
+}

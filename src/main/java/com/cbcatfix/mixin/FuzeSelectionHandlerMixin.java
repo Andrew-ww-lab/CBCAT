@@ -99,7 +99,8 @@ public abstract class FuzeSelectionHandlerMixin {
             .add(Vec3.atLowerCornerOf(root.pos()))
             .subtract(forward.scale(1.0 / 16.0));
         double halfLength = 2.0 / 16.0;
-        double halfWidth = RocketGeometry.bodyWidth(tier) * 0.5;
+        double halfWidth = (root.blockEntity().isIndependent() ? RocketGeometry.bodyWidth(tier)
+            : RocketGeometry.stackBodyWidth(tier)) * 0.5;
         AABB outline = new AABB(center, center).inflate(
             facing.getAxis() == Direction.Axis.X ? halfLength : halfWidth,
             halfWidth,

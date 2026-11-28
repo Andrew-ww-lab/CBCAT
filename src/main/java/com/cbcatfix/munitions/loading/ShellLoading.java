@@ -89,6 +89,8 @@ public final class ShellLoading {
     }
     public static boolean eligible(ItemStack stack) {
         if (!(stack.getItem() instanceof BlockItem item) || !(item.getBlock() instanceof ProjectileBlock<?>)) return false;
+        if (item.getBlock() instanceof rbasamoyai.createbigcannons.munitions.big_cannon.drop_mortar_shell.DropMortarShellBlock
+                || item.getBlock() instanceof rbasamoyai.createbigcannons.munitions.big_cannon.mortar_stone.MortarStoneBlock) return false;
         return backend(withMode(stack, "charged")) != null;
     }
 }

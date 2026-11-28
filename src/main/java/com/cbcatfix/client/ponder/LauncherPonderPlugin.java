@@ -11,6 +11,7 @@ public final class LauncherPonderPlugin implements PonderPlugin {
     @Override public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         var payloads = new java.util.ArrayList<ResourceLocation>();
         payloads.add(ResourceLocation.parse("cbcatfix:ha_flak_item"));
+        payloads.add(ResourceLocation.parse("cbc_at:flak_rocket_item"));
         for (String rocket : java.util.List.of("medium_flak_rocket", "small_smoke_rocket", "big_cluster_rocket", "big_flak_rocket")) {
             for (String variant : java.util.List.of("", "_double_fuel", "_double_payload")) {
                 payloads.add(ResourceLocation.parse("cbcatfix:" + rocket + variant));

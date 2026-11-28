@@ -1,187 +1,51 @@
 plugins {
     id 'java'
-    id 'net.neoforged.moddev' version '2.0.78'
+    id 'net.neoforged.moddev' version '2.0.148'
 }
 
 group = 'com.cbcatfix'
 version = providers.gradleProperty('mod_version').get()
 def sableVersion = providers.gradleProperty('sable_version').get()
+def integrationProfile = project.hasProperty('minimalRuntime') ? 'base' : providers.gradleProperty('integrationProfile').getOrElse('full')
+if (!(integrationProfile in ['base', 'radars', 'arcon', 'full'])) {
+    throw new GradleException("Unknown integrationProfile: ${integrationProfile}; use base, radars, arcon or full")
+}
+
+tasks.register('verifyLocalDependencies') {
+    group = 'verification'
+    description = 'Verify SHA-512 of local compile inputs and the selected integration profile.'
+    doLast {
+        def manifest = new groovy.json.JsonSlurper().parse(file('libs/dependencies.json'))
+        def optionalRuntime = ['create-aeronautics-bundled-', 'arcon-', 'create_kaboom-', 'CreateRadiologistics-']
+        manifest.local_dependencies.each { entry ->
+            boolean needed = !optionalRuntime.any { entry.file.startsWith(it) }
+            needed |= entry.file.startsWith('create-aeronautics-bundled-') && integrationProfile != 'base'
+            needed |= entry.file.startsWith('arcon-') && integrationProfile in ['arcon', 'full']
+            needed |= entry.file.startsWith('CreateRadiologistics-') && integrationProfile == 'full'
+            if (!needed) return
+            def jar = file("libs/${entry.file}")
+            if (!jar.isFile()) throw new GradleException("Missing local dependency: ${jar.name}; see libs/dependencies.json")
+            def digest = java.security.MessageDigest.getInstance('SHA-512')
+            jar.withInputStream { input ->
+                byte[] buffer = new byte[65536]
+                int count
+                while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count)
+            }
+            if (digest.digest().encodeHex().toString() != entry.sha512) {
+                throw new GradleException("SHA-512 mismatch: ${jar.name}")
+            }
+        }
+        logger.lifecycle("Local dependency hashes verified for profile: ${integrationProfile}")
+    }
+}
+tasks.named('compileJava') { dependsOn 'verifyLocalDependencies' }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-// Generate the open tube mesh from the SAME constants used for mounted slot transforms.
-def launcherGeometrySource = file('src/main/java/com/cbcatfix/rocket/RocketMounts.java')
-def launcherResources = layout.buildDirectory.dir('generated/launcherResources')
-tasks.register('generateLauncherModel') {
-    inputs.file(launcherGeometrySource)
-    outputs.dir(launcherResources)
-    doLast {
-        def source = launcherGeometrySource.text
-        def number = { name ->
-            def match = source =~ /\b${name}\s*=\s*([\d.]+);/
-            if (!match.find()) throw new GradleException("Missing launcher geometry constant ${name}")
-            Double.parseDouble(match.group(1))
-        }
-        int columns = number('SMALL_COLUMNS'), rows = number('SMALL_ROWS')
-        double pitchX = number('SMALL_COLUMN_PITCH_PX'), pitchZ = number('SMALL_ROW_PITCH_PX')
-        double halfHole = number('SMALL_HOLE_WIDTH_PX') / 2
-        def elements = []
-        def wall = { x0, z0, x1, z1 ->
-            elements.add([from: [x0, 0, z0], to: [x1, 16, z1],
-                faces: ['north','south','east','west','up','down'].collectEntries {
-                    [(it): [texture: '#0']]
-                }])
-        }
-        // Only longitudinal walls; no face ever spans a tube aperture.
-        double previous = 0
-        for (int col = 0; col < columns; col++) {
-            double center = 8 + (col - (columns - 1) * 0.5) * pitchX
-            wall(previous, 1.5, center - halfHole, 14.5)
-            previous = center + halfHole
-        }
-        wall(previous, 1.5, 16, 14.5)
-        for (int col = 0; col < columns; col++) {
-            double centerX = 8 + (col - (columns - 1) * 0.5) * pitchX
-            previous = 1.5
-            for (int row = 0; row < rows; row++) {
-                double centerZ = 8 + (row - (rows - 1) * 0.5) * pitchZ
-                wall(centerX - halfHole, previous, centerX + halfHole, centerZ - halfHole)
-                previous = centerZ + halfHole
-            }
-            wall(centerX - halfHole, previous, centerX + halfHole, 14.5)
-        }
-        def model = [parent: 'minecraft:block/block', elements: elements,
-            display: [gui: [rotation: [35,-135,0], scale: [0.625,0.625,0.625]]]]
-        def output = launcherResources.get().file('assets/cbc_at/models/block/rocket_pod/rocket_pod.json').asFile
-        output.parentFile.mkdirs()
-        output.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(model))
-        // Subdivide only existing surfaces: identical solid volume, apertures and UV scale.
-        // Dark triangular +Y stencils and a narrow panel seam retain the original steel skin.
-        def breechElements = []
-        elements.each { element ->
-            def f = element.from, t = element.to
-            boolean outer = f[0] == 0 || t[0] == 16 || f[2] == 1.5 || t[2] == 14.5
-            if (!outer) { breechElements.add(element); return }
-            def cuts = (0..2).collect { axis ->
-                ([f[axis], t[axis]] + (axis == 1 ? [3.5,4,10,11,12,13] : [7,8,9,10])
-                    .findAll { it > f[axis] && it < t[axis] }).sort().unique()
-            }
-            for (int xi = 0; xi < cuts[0].size()-1; xi++) {
-                for (int yi = 0; yi < cuts[1].size()-1; yi++) {
-                    for (int zi = 0; zi < cuts[2].size()-1; zi++) {
-                        def a = [cuts[0][xi], cuts[1][yi], cuts[2][zi]]
-                        def b = [cuts[0][xi+1], cuts[1][yi+1], cuts[2][zi+1]]
-                        def faces = [:]
-                        def face = { name, boundary, uv, lateral, exterior ->
-                            if (!boundary) return
-                            double u = lateral, y = a[1]
-                            boolean mark = exterior && y >= 10 && y < 13 &&
-                                ((u >= 8 && u < 9) || (y < 12 && u >= 7 && u < 10))
-                            boolean seam = exterior && y == 3.5
-                            faces[name] = [texture: mark || seam ? '#mark' : '#0', uv: mark || seam ? [0,0,1,1] : uv]
-                        }
-                        face('west', a[0] == f[0], [a[2],16-b[1],b[2],16-a[1]], a[2], f[0] == 0)
-                        face('east', b[0] == t[0], [16-b[2],16-b[1],16-a[2],16-a[1]], a[2], t[0] == 16)
-                        face('north', a[2] == f[2], [16-b[0],16-b[1],16-a[0],16-a[1]], a[0], f[2] == 1.5)
-                        face('south', b[2] == t[2], [a[0],16-b[1],b[0],16-a[1]], a[0], t[2] == 14.5)
-                        if (a[1] == f[1]) faces.down = [texture: '#0', uv: [a[0],16-b[2],b[0],16-a[2]]]
-                        if (b[1] == t[1]) faces.up = [texture: '#0', uv: [a[0],a[2],b[0],b[2]]]
-                        if (!faces.isEmpty()) breechElements.add([from:a, to:b, faces:faces])
-                    }
-                }
-            }
-        }
-        def breechModel = [parent: 'minecraft:block/block', elements: breechElements, display: model.display,
-            textures: ['0': 'cbc_at:block/steel_cannon_chamber_side', mark: 'createbigcannons:block/steel_block',
-                particle: 'cbc_at:block/steel_cannon_chamber_side']]
-        def breechOutput = launcherResources.get().file('assets/cbc_at/models/block/rocket_pod/steel_rocket_pod_breech.json').asFile
-        breechOutput.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(breechModel))
-        // Shared open tubes; module mechanisms stay outside every launch aperture.
-        ['rapid_cycling_module', 'traverse_gear_module'].each { id ->
-            ['', 'unfinished_', 'unbored_'].each { prefix ->
-                boolean unfinished = !prefix.isEmpty()
-                def parts = []
-                def detail = { from,to,texture ->
-                    parts.add([from:from,to:to,faces:['north','south','east','west','up','down']
-                        .collectEntries { [(it):[texture:texture]] }])
-                }
-                // Original geometric symbols, independent of dependency artwork.
-                // Alternating radial teeth and a circular hub identify a gear.
-                def gearContains = { cu,cy,radius,teeth,u,y ->
-                    double dx=u-cu, dy=y-cy
-                    double edge=radius*(Math.cos(Math.atan2(dy,dx)*teeth)>0.2 ? 1.0 : 0.79)
-                    Math.hypot(dx,dy)<=edge
-                }
-                def gearOutline = { cu,cy,radius,teeth,u,y ->
-                    double distance=Math.hypot(u-cu,y-cy)
-                    if(distance>=0.45 && distance<=0.95) return true
-                    gearContains(cu,cy,radius,teeth,u,y) &&
-                        [[-0.5,0],[0.5,0],[0,-0.5],[0,0.5]].any { d ->
-                            !gearContains(cu,cy,radius,teeth,u+d[0],y+d[1])
-                        }
-                }
-                // A folded wire between two end bars identifies a compression spring.
-                def springOutline = { u,y ->
-                    if(u<4 || u>=12 || y<4 || y>=12) return false
-                    if(y<4.5 || y>=11.5) return true
-                    double phase=(y-4.5)/1.75
-                    double fraction=phase-Math.floor(phase)
-                    double center=((int)Math.floor(phase))%2==0
-                        ? 4.5+7*fraction : 11.5-7*fraction
-                    // Perpendicular distance keeps steep wire segments connected on the grid.
-                    Math.abs(u-center)/Math.sqrt(17)<0.275
-                }
-                def stencil = { u,y ->
-                    if (unfinished) return false
-                    // Equal half-pixel seams mirrored around the axial midpoint.
-                    if ((y>=2 && y<2.5) || (y>=13.5 && y<14)) return true
-                    if(id=='traverse_gear_module')
-                        return gearOutline(10,7,3.5,8,u,y) || gearOutline(5,10,2.25,6,u,y)
-                    springOutline(u,y)
-                }
-                elements.each { web ->
-                    def f=web.from, t=web.to
-                    def baseFaces = new LinkedHashMap(web.faces)
-                    ['north','south','west','east'].each { face ->
-                        boolean xFace = face in ['west','east']
-                        boolean external = face=='west' ? f[0]==0 : face=='east' ? t[0]==16
-                            : face=='north' ? f[2]==1.5 : t[2]==14.5
-                        if (!external) return
-                        baseFaces.remove(face)
-                        double low=xFace ? f[2] : f[0], high=xFace ? t[2] : t[0]
-                        def cuts=([low,high]+(0..32).collect {it/2.0}.findAll {it>low && it<high}).sort().unique()
-                        for(int i=0;i<cuts.size()-1;i++) for(int yi=0;yi<32;yi++) {
-                            def y=yi/2.0
-                            def a=new ArrayList(f), b=new ArrayList(t)
-                            a[1]=y; b[1]=y+0.5
-                            a[xFace ? 2 : 0]=cuts[i]; b[xFace ? 2 : 0]=cuts[i+1]
-                            if(xFace) { a[0]=face=='west'?f[0]:t[0]; b[0]=a[0] }
-                            else { a[2]=face=='north'?f[2]:t[2]; b[2]=a[2] }
-                            boolean ink=stencil((cuts[i]+cuts[i+1])/2,y+0.25)
-                            def uv=face in ['north','east'] ? [16-cuts[i+1],15.5-y,16-cuts[i],16-y]
-                                : [cuts[i],15.5-y,cuts[i+1],16-y]
-                            parts.add([from:a,to:b,faces:[(face):[texture:ink?'#mark':'#0',uv:ink?[0,0,1,1]:uv]]])
-                        }
-                    }
-                    parts.add([from:f,to:t,faces:baseFaces])
-                }
-                if (prefix == 'unbored_') {
-                    parts.clear()
-                    detail([0,0,1.5], [16,16,14.5], '#0')
-                }
-                def name = prefix + id
-                def moduleModel = [parent: 'minecraft:block/block', elements: parts, display: model.display,
-                    textures: ['0': 'cbc_at:block/steel_cannon_chamber_side', mark: 'createbigcannons:block/steel_block',
-                        particle: 'cbc_at:block/steel_cannon_chamber_side']]
-                def target = launcherResources.get().file("assets/cbcatfix/models/block/${name}.json").asFile
-                target.parentFile.mkdirs()
-                target.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(moduleModel))
-            }
-        }
-    }
-}
-sourceSets.main.resources.srcDir(launcherResources)
+apply from: 'gradle/rocket-models.gradle'
+
 tasks.named('processResources') {
+    dependsOn('generateRocketStackModels')
     dependsOn('generateLauncherModel')
     inputs.property('mod_version', project.version)
     inputs.property('mod_authors', providers.gradleProperty('mod_authors'))
@@ -232,16 +96,23 @@ dependencies {
     compileOnly("maven.modrinth:jade:15.10.6+neoforge")
     
 
-    compileOnly name: 'create_radar-5.0-EA-3.1.3-1.21.1'
+    compileOnly name: 'create_radar-5.1.3-nightly-1.21.1'
     compileOnly name: 'jei-1.21.1-neoforge-19.27.0.340'
     // Explicit development integrations: never ingest old builds or arbitrary libs/*.jar.
-    if (!project.hasProperty('minimalRuntime')) {
+    if (integrationProfile != 'base') {
         runtimeOnly name: "sable-neoforge-1.21.1-${sableVersion}"
-        runtimeOnly name: "create-aeronautics-bundled-1.21.1-1.3.0"
+        runtimeOnly name: "create-aeronautics-bundled-1.21.1-1.3.2"
         runtimeOnly name: "jei-1.21.1-neoforge-19.27.0.340"
         runtimeOnly("maven.modrinth:jade:15.10.6+neoforge")
-        runtimeOnly name: 'create_radar-5.0-EA-3.1.3-1.21.1'
-        runtimeOnly name: 'create_kaboom-1.21.1-1.0.0-EA'
+    }
+    if (integrationProfile in ['radars', 'full']) {
+        runtimeOnly name: 'create_radar-5.1.3-nightly-1.21.1'
+    }
+    if (integrationProfile in ['arcon', 'full']) {
+        runtimeOnly name: 'arcon-1.05-prerelease-2.4'
+    }
+    if (integrationProfile == 'full') {
+        runtimeOnly name: 'CreateRadiologistics-1.1.4'
     }
 }
 
@@ -310,5 +181,5 @@ if (project.hasProperty('rocketTests')) {
 
 tasks.named('jar') {
     from('LICENSE', 'THIRD_PARTY_NOTICES.md')
-    exclude('com/cbcatfix/rocket/tests/**', 'data/cbcatfix/structure/rocket_empty.nbt')
+    exclude('com/cbcatfix/rocket/tests/**', 'com/cbcatfix/audit/**', 'data/cbcatfix/structure/rocket_empty.nbt')
 }

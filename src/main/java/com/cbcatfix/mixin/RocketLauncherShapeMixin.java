@@ -26,11 +26,19 @@ public abstract class RocketLauncherShapeMixin {
     @Inject(method = "getShape", at = @At("HEAD"), cancellable = true)
     private void cbcatfix$modelShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context,
                                     CallbackInfoReturnable<VoxelShape> cir) {
+        if (com.cbcatfix.rocket.RocketMounts.podSide(state) > 0) {
+            cir.setReturnValue(net.minecraft.world.phys.shapes.Shapes.block());
+            return;
+        }
         var block = state.getBlock();
         boolean big = block instanceof BigRocketRailBlock || block instanceof BigRocketRailBreechBlock;
         var tier = big ? RocketBalance.Tier.BIG : block instanceof RocketPodBlock ? RocketBalance.Tier.SMALL : RocketBalance.Tier.MEDIUM;
         boolean breech = block instanceof RocketPodBreechBlock || block instanceof MediumRocketPodBreechBlock;
         VoxelShape shape = LauncherShapes.get(tier, breech, state.getValue(BlockStateProperties.FACING));
+        if (tier == RocketBalance.Tier.SMALL) {
+            cir.setReturnValue(shape);
+            return;
+        }
         var root = com.cbcatfix.rocket.LauncherAssembly.findBreech(level, pos);
         if (root instanceof com.cbcatfix.rocket.MountedRocketStorage storage) {
             var offset = root.getBlockPos().subtract(pos);

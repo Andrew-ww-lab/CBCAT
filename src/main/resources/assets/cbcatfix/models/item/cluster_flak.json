@@ -1,0 +1,6 @@
+{
+  "parent": "cbcatfix:item/cluster_atlas",
+  "textures": {
+    "atlas": "cbcatfix:item/cluster/flak"
+  }
+}

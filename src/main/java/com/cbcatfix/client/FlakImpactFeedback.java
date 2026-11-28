@@ -2,7 +2,6 @@ package com.cbcatfix.client;
 
 import com.cbcatfix.munitions.CbcatFixMunitions;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
 import java.lang.ref.WeakReference;
 import rbasamoyai.createbigcannons.CBCClientCommon;
@@ -24,10 +23,16 @@ public final class FlakImpactFeedback {
         var level = Minecraft.getInstance().level;
         if (level == null) { processing = false; return false; }
         if (world.get() != level || tick != level.getGameTime()) {
-            world = new WeakReference<>(level); tick = level.getGameTime(); visuals = 0; sounds = 0;
+            if (world.get() != level) world = new WeakReference<>(level);
+            tick = level.getGameTime();
+            visuals = 0;
+            sounds = 0;
         }
-        int limit = CBCClientCommon.getParticleStatus() == ParticleStatus.ALL ? 32 :
-            CBCClientCommon.getParticleStatus() == ParticleStatus.DECREASED ? 16 : 8;
+        int limit = switch (CBCClientCommon.getParticleStatus()) {
+            case ALL -> 32;
+            case DECREASED -> 16;
+            default -> 8;
+        };
         if (visuals++ >= limit) { processing = false; return false; }
         if (rbasamoyai.createbigcannons.config.CBCConfigs.client().showProjectileImpacts.get()) {
             var material = BlockHitEffectsHandler.getBlockProperties(packet.blockState());
@@ -41,11 +46,10 @@ public final class FlakImpactFeedback {
             for (int i = 0; i < 2; i++) level.addParticle(
                 new rbasamoyai.createbigcannons.effects.particles.smoke.FlakSmokeParticleData(10 + i * 3, .45f),
                 packet.x(), packet.y(), packet.z(), direction.x * .15, .025 + i * .015, direction.z * .15);
+            // CBC's fallback material has no impact sound.
+            if (material == null && allowSound())
+                CBCSoundEvents.PROJECTILE_IMPACT.playAt(level, packet.x(), packet.y(), packet.z(), .35f, 1.4f, false);
         }
-        // CBC's low-magnitude fallback gives debris but no impact report; add one bounded CBC report.
-        if (rbasamoyai.createbigcannons.config.CBCConfigs.client().showProjectileImpacts.get()
-                && BlockHitEffectsHandler.getBlockProperties(packet.blockState()) == null && allowSound())
-            CBCSoundEvents.PROJECTILE_IMPACT.playAt(level, packet.x(), packet.y(), packet.z(), .35f, 1.4f, false);
         return true;
     }
     public static void end() { processing = false; }

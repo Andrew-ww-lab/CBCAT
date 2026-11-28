@@ -27,6 +27,12 @@
     },
     {
       "predicate": {
+        "cbcatfix:cluster_payload": 5
+      },
+      "model": "cbcatfix:item/cluster_flak"
+    },
+    {
+      "predicate": {
         "cbcatfix:shell_loading": 1
       },
       "model": "cbcatfix:item/cluster_cartridge_empty"
@@ -61,6 +67,13 @@
     },
     {
       "predicate": {
+        "cbcatfix:shell_loading": 1,
+        "cbcatfix:cluster_payload": 5
+      },
+      "model": "cbcatfix:item/cluster_cartridge_flak"
+    },
+    {
+      "predicate": {
         "cbcatfix:shell_loading": 2
       },
       "model": "cbcatfix:item/cluster_caseless_empty"
@@ -92,6 +105,13 @@
         "cbcatfix:cluster_payload": 4
       },
       "model": "cbcatfix:item/cluster_caseless_smoke"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 2,
+        "cbcatfix:cluster_payload": 5
+      },
+      "model": "cbcatfix:item/cluster_caseless_flak"
     }
   ]
 }

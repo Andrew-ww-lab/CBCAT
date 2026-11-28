@@ -15,7 +15,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 /** Native item predicates and native ammunition models; no additional payload state. */
-@EventBusSubscriber(modid = "cbcatfix", value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = "cbcatfix", value = Dist.CLIENT)
 public final class ClusterVisuals {
     private ClusterVisuals() {}
 
@@ -28,6 +28,7 @@ public final class ClusterVisuals {
                         case "tooltip.cbc_at.ha_hef" -> 2;
                         case "tooltip.cbc_at.ha_heat" -> 3;
                         case "tooltip.cbc_at.ha_smoke" -> 4;
+                        case com.cbcatfix.munitions.ClusterPayload.FLAK -> 5;
                         default -> 0;
                     });
         });

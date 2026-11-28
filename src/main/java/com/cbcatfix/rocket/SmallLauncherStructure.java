@@ -59,7 +59,7 @@ public final class SmallLauncherStructure {
     public static float spread(int length) {
         return Math.max(0, BalanceDefaults.SMALL_LAUNCHER_SHORT_SPREAD
             * (BalanceDefaults.SMALL_LAUNCHER_SPREAD_REFERENCE_LENGTH - length)
-            / (BalanceDefaults.SMALL_LAUNCHER_SPREAD_REFERENCE_LENGTH - BalanceDefaults.SMALL_LAUNCHER_MIN_LENGTH));
+            / (BalanceDefaults.SMALL_LAUNCHER_SPREAD_REFERENCE_LENGTH - 2));
     }
 
     public static double rateMultiplier(AbstractMountedCannonContraption cannon) {

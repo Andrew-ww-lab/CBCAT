@@ -15,6 +15,7 @@ import rbasamoyai.createbigcannons.munitions.big_cannon.FuzedBigCannonProjectile
 public abstract class FuzedClusterProjectileMixin extends FuzedBigCannonProjectile {
     @Shadow protected ItemStack[] secondaryFuzes;
     @Shadow protected String projectile;
+    @org.spongepowered.asm.mixin.Unique private boolean cbcatfix$released;
 
     protected FuzedClusterProjectileMixin(EntityType<? extends FuzedBigCannonProjectile> type, Level level) {
         super(type, level);
@@ -22,6 +23,11 @@ public abstract class FuzedClusterProjectileMixin extends FuzedBigCannonProjecti
 
     @org.spongepowered.asm.mixin.injection.Inject(method = "detonate", at = @org.spongepowered.asm.mixin.injection.At("HEAD"), cancellable = true)
     private void cbcatfix$sharedRelease(net.minecraft.core.Position position, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (level().isClientSide() || cbcatfix$released) {
+            ci.cancel();
+            return;
+        }
+        cbcatfix$released = true;
         com.cbcatfix.munitions.ClusterEffect.release(this, projectile, com.cbcatfix.munitions.ClusterPayload.normalizeFuzes(secondaryFuzes));
         ci.cancel();
     }
@@ -38,6 +44,7 @@ public abstract class FuzedClusterProjectileMixin extends FuzedBigCannonProjecti
 
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (cbcatfix$released) tag.putBoolean("CbcatFixClusterReleased", true);
         ListTag fuzes = new ListTag();
         for (ItemStack fuze : secondaryFuzes) fuzes.add(fuze.saveOptional(level().registryAccess()));
         tag.put("SecondaryFuzes", fuzes);
@@ -46,6 +53,7 @@ public abstract class FuzedClusterProjectileMixin extends FuzedBigCannonProjecti
 
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        cbcatfix$released = tag.getBoolean("CbcatFixClusterReleased");
         if (tag.contains("SecondaryFuzes", 9)) {
             ListTag fuzes = tag.getList("SecondaryFuzes", 10);
             secondaryFuzes = new ItemStack[fuzes.size()];

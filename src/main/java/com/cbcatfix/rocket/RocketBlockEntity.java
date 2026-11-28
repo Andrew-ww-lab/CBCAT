@@ -245,7 +245,7 @@ public class RocketBlockEntity extends FuzedBlockEntity {
         if (splitFailed) tag.putBoolean("RocketSplitFailed", true);
     }
 
-    private void setChangedAndSync() {
+    void setChangedAndSync() {
         this.invalidateRenderBoundingBox();
         this.setChanged();
         if (this.getLevel() != null) {

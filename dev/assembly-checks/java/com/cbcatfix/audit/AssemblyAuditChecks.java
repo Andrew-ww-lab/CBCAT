@@ -47,6 +47,7 @@ public final class AssemblyAuditChecks {
         checkTwinAssembly(level);
         checkRecipes(level);
         checks += ContentChecks.run(level);
+        checks += ClusterDispersionChecks.run(level);
         checks += OrientationChecks.run(level);
         System.out.println("CBCAT ASSEMBLY AUDIT PASSED: " + checks + " assertions; in-memory fixtures only");
         event.getServer().halt(false);
@@ -124,7 +125,12 @@ public final class AssemblyAuditChecks {
             ItemStack template = recipe.getResultItem(level.registryAccess());
             var slots = new ArrayList<ItemStack>();
             for (var ingredient : recipe.getIngredients()) {
-                slots.add(ingredient.isEmpty() ? ItemStack.EMPTY : ingredient.getItems()[0].copyWithCount(1));
+                ItemStack sample = ingredient.isEmpty() ? ItemStack.EMPTY : ingredient.getItems()[0].copyWithCount(1);
+                if (com.cbcatfix.munitions.ClusterPayload.isAssembly(sample)) {
+                    // A raw registry default has no selected type; use a real catalog ingredient.
+                    sample = com.cbcatfix.munitions.ClusterPayload.catalogShells().getFirst();
+                }
+                slots.add(sample);
             }
             var input = mechanicalInput(recipe.getWidth(), recipe.getHeight(), slots);
             if (List.of("cbcatfix:heavy_he_shell", "cbcatfix:heat_shell", "cbcatfix:flak_shell")
@@ -141,11 +147,16 @@ public final class AssemblyAuditChecks {
                 continue;
             }
             if (com.cbcatfix.munitions.ClusterPayload.isAssembly(template)) {
-                check(recipe.getWidth() == 3 && recipe.getHeight() == 5, "vertical cluster recipe shape");
-                check(slots.get(7).is(rbasamoyai.createbigcannons.index.CBCItems.NITROPOWDER.get()), "central nitropowder");
-                check(slots.get(1).is(rbasamoyai.createbigcannons.index.CBCItems.SPRING_WIRE.get()), "top retaining wire");
-                check(slots.get(0).is(com.simibubi.create.AllItems.COPPER_SHEET.get()) && slots.get(2).is(com.simibubi.create.AllItems.COPPER_SHEET.get()), "two top copper sheets");
-                check(slots.get(13).is(net.minecraft.tags.ItemTags.WOODEN_SLABS), "wooden base");
+                boolean flak = holder.id().equals(ResourceLocation.parse("cbcatfix:mechanical_crafting/cluster_flak"));
+                int width = flak ? 3 : 5;
+                int middle = width / 2;
+                check(recipe.getWidth() == width && recipe.getHeight() == 5, "cluster layout " + holder.id());
+                check(slots.get(2 * width + middle).is(rbasamoyai.createbigcannons.index.CBCItems.NITROPOWDER.get()), "central nitropowder");
+                check(slots.get(middle).is(rbasamoyai.createbigcannons.index.CBCItems.SPRING_WIRE.get()), "top retaining wire");
+                int copperRow = flak ? 0 : 2 * width;
+                check(slots.get(copperRow).is(com.simibubi.create.AllItems.COPPER_SHEET.get())
+                    && slots.get(copperRow + width - 1).is(com.simibubi.create.AllItems.COPPER_SHEET.get()), "two copper sheets");
+                check(slots.get(4 * width + middle).is(net.minecraft.tags.ItemTags.WOODEN_SLABS), "wooden base");
                 check(slots.stream().filter(stack -> !stack.isEmpty()).count() == 13, "no extra cluster filler");
                 var expectedFuzes = new ArrayList<ItemStack>();
                 for (ItemStack stack : slots) {
@@ -168,14 +179,14 @@ public final class AssemblyAuditChecks {
                 for (var stored : retained.nonEmptyItems()) check(ItemStack.isSameItemSameComponents(stored, expectedFuzes.get(index++)), "each distinct cluster fuze setting retained");
                 check(cluster.getCount() == 1, "one cluster output");
                 check(cluster.getOrDefault(CBCDataComponents.FUZE, ItemContainerContents.EMPTY).copyOne().isEmpty(), "carrier fuze remains separate");
-                var originalFuze = slots.get(3).remove(CBCDataComponents.FUZE);
+                var originalFuze = slots.get(width + middle).remove(CBCDataComponents.FUZE);
                 var missingFuze = mechanicalInput(recipe.getWidth(), recipe.getHeight(), slots);
                 check(!recipe.matches(missingFuze, level) && recipe.assemble(missingFuze, level.registryAccess()).isEmpty(), "unfuzed submunition cannot bypass assembly");
-                slots.get(3).set(CBCDataComponents.FUZE, originalFuze);
+                slots.get(width + middle).set(CBCDataComponents.FUZE, originalFuze);
                 check(!AmmunitionFuzes.isCleanPayload(cluster), "armed cluster cannot become clean rocket payload");
                 continue;
             }
-            if (!RocketGroundPlacement.isRocket(template) || !RocketStackFactory.usesConfiguredFuel(template)) continue;
+            if (!RocketGroundPlacement.isRocket(template) || !template.has(com.cbcatfix.rocket.RocketComponents.PROPELLANT.get())) continue;
             recipes++;
             check(recipe.matches(input, level), "clean recipe " + holder.id());
             ItemStack rocket = recipe.assemble(input, level.registryAccess());
@@ -200,12 +211,17 @@ public final class AssemblyAuditChecks {
                 slots.get(i).remove(CBCDataComponents.FUZE);
             }
         }
-        check(recipes == 33, "all 33 rocket recipes covered: " + recipes);
+        check(recipes == 12, "all 12 rocket recipes covered: " + recipes);
         ItemStack round = item("cbc_at:ha_he_item");
         round.set(CBCDataComponents.FUZE, fuzes);
         for (String powder : List.of("minecraft:gunpowder", "createbigcannons:nitropowder")) {
-            var input = CraftingInput.of(2, 2, List.of(item("cbc_at:heavy_autocannon_empty_cartridge"), round, item(powder), item(powder)));
+            var casing = item("cbc_at:heavy_autocannon_empty_cartridge");
             var assembly = new HAMunitionAssemblyRecipe();
+            var obsolete = CraftingInput.of(2, 2, List.of(casing, round, item(powder), item(powder)));
+            check(!assembly.matches(obsolete, level), "raw casing recipe disabled");
+            var partial = ContentChecks.deploy(level, casing, item(powder));
+            var filled = ContentChecks.deploy(level, partial, item(powder));
+            var input = CraftingInput.of(2, 1, List.of(filled, round));
             check(assembly.matches(input, level), "medium cartridge input");
             var result = assembly.assemble(input, level.registryAccess());
             check(ItemStack.isSameItemSameComponents(HeavyAutocannonCartridgeItem.getProjectileStack(result), round), "preserve complete medium projectile");

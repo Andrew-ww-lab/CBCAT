@@ -6,7 +6,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.neoforge.registries.*;
 import net.neoforged.bus.api.IEventBus;
-import com.cbcatfix.munitions.CbcatFixMunitions;
 
 public final class ShellLoadingBlocks {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, "cbcatfix");

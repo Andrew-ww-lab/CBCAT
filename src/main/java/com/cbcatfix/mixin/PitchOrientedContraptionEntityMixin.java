@@ -45,8 +45,8 @@ public class PitchOrientedContraptionEntityMixin {
                     eye.add(player.getViewVector(1).scale(player.blockInteractionRange()))).subtract(base);
                 boolean loading = com.cbcatfix.rocket.RocketGroundPlacement.isRocket(player.getItemInHand(hand));
                 var selection = com.cbcatfix.rocket.MountedRocketInteraction.select(mountedBreech, localStart, localEnd, loading);
-                if (com.cbcatfix.rocket.MountedRocketInteraction.interact(mountedBreech, selection, player, hand)) {
-                    if (!player.level().isClientSide()) {
+                if (com.cbcatfix.rocket.MountedRocketInteraction.interact(mountedBreech, selection, player, hand, mounted)) {
+                    if (!loading && !player.level().isClientSide()) {
                         var info = mounted.getBlocks().get(selectedBreechPos);
                         if (info != null) BigCannonBlock.writeAndSyncSingleBlockData(mountedBreech, info, entity, mounted);
                     }

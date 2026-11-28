@@ -8,6 +8,49 @@ import rbasamoyai.createbigcannons.munitions.big_cannon.*;
 public final class ShellLoadingChecks {
  public static int run(net.minecraft.server.level.ServerLevel level) throws Exception {
   int checks=0;
+  for (var ordinary : com.cbcatfix.munitions.ClusterPayload.catalogShells()) {
+   if (!ShellLoading.mode(ordinary).isEmpty()) continue;
+   var block = (ProjectileBlock<?>) ((BlockItem) ordinary.getItem()).getBlock();
+   var info = block.getHandloadingInfo(ordinary, BlockPos.ZERO, Direction.NORTH, level.registryAccess());
+   var fresh = block.getProjectile(level, java.util.List.of(info));
+   var origin = net.minecraft.world.phys.Vec3.atCenterOf(level.getSharedSpawnPos()).add(0, 64, 0);
+   fresh.setPos(origin);
+   var bounds = new net.minecraft.world.phys.AABB(origin, origin).inflate(2);
+   var kind = com.cbcatfix.munitions.ClusterPayload.part(
+       ordinary.get(com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_PROJECTILE));
+   var partType = kind.getEntityType(kind.getDefaultInstance());
+   var before = level.getEntities(fresh, bounds, e -> e.getType() == partType).stream()
+       .map(net.minecraft.world.entity.Entity::getUUID).collect(java.util.stream.Collectors.toSet());
+   var callback = fresh.getClass().getDeclaredMethod("detonate", net.minecraft.core.Position.class);
+   callback.setAccessible(true);
+   callback.invoke(fresh, origin);
+   var initial = level.getEntities(fresh, bounds, e -> e.getType() == partType && !before.contains(e.getUUID()));
+   if (initial.size() != 8) throw new AssertionError("first cluster callback: " + initial.size());
+   callback.invoke(fresh, origin);
+   var restored = block.getProjectile(level, java.util.List.of(info));
+   restored.load(fresh.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+   callback.invoke(restored, origin);
+   var after = level.getEntities(fresh, bounds, e -> e.getType() == partType && !before.contains(e.getUUID()));
+   if (after.size() != 8) throw new AssertionError("duplicate cluster entities: " + after.size());
+   after.forEach(net.minecraft.world.entity.Entity::discard);
+   fresh.discard();
+   restored.discard();
+   checks += 2;
+   var extracted = block.getExtractedItem(info, level.registryAccess());
+   for (var component : java.util.List.of(com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_PROJECTILE,
+       com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_FUZES)) {
+    if (!java.util.Objects.equals(ordinary.get(component), extracted.get(component)))
+     throw new AssertionError("ordinary cluster extraction lost " + component);
+    checks++;
+   }
+   var reloaded = block.getHandloadingInfo(extracted, BlockPos.ZERO, Direction.NORTH, level.registryAccess());
+   var entity = block.getProjectile(level, java.util.List.of(reloaded));
+   var saved = entity.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+   if (!saved.getString("Projectile").equals(ordinary.get(com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_PROJECTILE))
+       || saved.getList("SecondaryFuzes", 10).size() != 8) throw new AssertionError("ordinary cluster reload");
+   entity.discard();
+   checks++;
+  }
   for(var original:ShellLoading.catalog()) {
    var shell=original.copy();String mode=ShellLoading.mode(shell);
    net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,shell,tag->tag.remove(ShellLoading.KEY));

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "cbc_at:block/steel_cannon_chamber_side"
+  }
+}
