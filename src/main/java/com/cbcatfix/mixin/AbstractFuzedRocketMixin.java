@@ -21,9 +21,8 @@ public class AbstractFuzedRocketMixin {
         )
     )
     private void detonateWithRocketContext(IAbstractAutocannonProjectileMixin projectile, Position pos) {
-        int payloadCount = ((RocketPayloadAccess) this).cbcatfix$getPayloadCount();
         RocketDetonationContext.enter(
-            payloadCount,
+            RocketBalance.payloadScale((RocketPayloadAccess) this),
             ((Entity) (Object) this).getDeltaMovement(),
             RocketBalance.Tier.SMALL
         );

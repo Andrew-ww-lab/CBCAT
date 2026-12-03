@@ -3,23 +3,26 @@
   "accept_mirrored": false,
   "category": "misc",
   "key": {
-    "F": {
-      "item": "cbcatfix:solid_rocket_propellant"
+    "C": {
+      "item": "createbigcannons:steel_scrap"
+    },
+    "S": {
+      "item": "createbigcannons:steel_ingot"
     },
     "I": {
       "item": "create:iron_sheet"
     },
-    "S": {
-      "item": "createbigcannons:steel_ingot"
+    "F": {
+      "item": "cbcatfix:solid_rocket_propellant"
     },
     "W": {
       "item": "cbc_at:ha_he_item"
     }
   },
   "pattern": [
-    "  I  ",
-    "F SIW",
-    "  I  "
+    "CSIII ",
+    "F    W",
+    "CSIII "
   ],
   "result": {
     "id": "cbc_at:medium_he_rocket_item",

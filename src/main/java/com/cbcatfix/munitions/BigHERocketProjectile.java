@@ -38,8 +38,7 @@ public class BigHERocketProjectile extends AbstractMediumFuzedRocket<AbstractHea
     @Override
     protected void detonate(Position pos) {
         if (!this.level().isClientSide()) {
-            int payloadCount = ((RocketPayloadAccess) this).cbcatfix$getPayloadCount();
-            float payloadScale = com.cbcatfix.rocket.RocketBalance.payloadScale(payloadCount);
+            float payloadScale = com.cbcatfix.rocket.RocketBalance.payloadScale((RocketPayloadAccess) this);
             BigCannonCommonShellProperties heProperties =
                 CBCMunitionPropertiesHandlers.COMMON_SHELL_BIG_CANNON_PROJECTILE
                     .getPropertiesOf(CBCEntityTypes.HE_SHELL.get());

@@ -1,0 +1,6 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.main.java.srcDir('tools/recipe_editor/capture')
+        tasks.named('jar') { exclude('com/cbcatfix/recipecapture/**') }
+    }
+}

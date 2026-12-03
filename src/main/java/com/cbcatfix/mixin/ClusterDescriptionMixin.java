@@ -29,14 +29,9 @@ public abstract class ClusterDescriptionMixin extends net.minecraft.world.item.B
     private void cbcatfix$orderedDescription(ItemStack stack, Item.TooltipContext context,
             List<Component> lines, TooltipFlag flag, CallbackInfo ci) {
         boolean expanded = net.minecraft.client.gui.screens.Screen.hasShiftDown();
-        String[] prompt = com.simibubi.create.foundation.utility.CreateLang.translateDirect("tooltip.holdForDescription", "$")
-            .getString().split("\\$", 2);
-        if (prompt.length == 2) lines.add(Component.literal(prompt[0]).withStyle(net.minecraft.ChatFormatting.DARK_GRAY)
-            .append(com.simibubi.create.foundation.utility.CreateLang.translateDirect("tooltip.keyShift")
-                .withStyle(expanded ? net.minecraft.ChatFormatting.WHITE : net.minecraft.ChatFormatting.GRAY))
-            .append(Component.literal(prompt[1]).withStyle(net.minecraft.ChatFormatting.DARK_GRAY)));
+        com.cbcatfix.client.AmmunitionDescriptions.addShiftPrompt(lines, expanded);
         if (!expanded) { ci.cancel(); return; }
-        com.cbcatfix.client.AmmunitionDescriptions.append(lines, "cluster", false);
+        com.cbcatfix.client.AmmunitionDescriptions.append(lines, "cluster");
         lines.add(Component.empty());
         lines.add(Component.translatable("tooltip.cbcatfix.cluster.properties").withStyle(net.minecraft.ChatFormatting.GRAY));
         String payload = stack.get(DataComponentRegistry.CLUSTER_PROJECTILE);

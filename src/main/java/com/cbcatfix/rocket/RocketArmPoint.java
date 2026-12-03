@@ -13,6 +13,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import rbasamoyai.createbigcannons.cannon_control.contraption.AbstractMountedCannonContraption;
+import rbasamoyai.createbigcannons.cannon_control.contraption.PitchOrientedContraptionEntity;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
@@ -27,7 +31,7 @@ public final class RocketArmPoint extends DepositOnlyArmInteractionPoint {
             CreateRegistries.ARM_INTERACTION_POINT_TYPE, CbcatFix.MOD_ID);
         types.register("rocket_launcher", () -> new ArmInteractionPointType() {
                 @Override public boolean canCreatePoint(Level level, BlockPos pos, BlockState state) {
-                    return level.getBlockEntity(pos) instanceof MountedRocketStorage;
+                    return level.getBlockEntity(pos) instanceof MountedRocketStorage || (state.isAir() && mountedAt(level, pos) != null);
                 }
                 @Override public ArmInteractionPoint createPoint(Level level, BlockPos pos, BlockState state) {
                     return new RocketArmPoint(this, level, pos, state);
@@ -45,15 +49,31 @@ public final class RocketArmPoint extends DepositOnlyArmInteractionPoint {
             (breech, side) -> breech.createItemHandler());
     }
 
+    private record MountedSlotBank(BlockEntity breech, AbstractMountedCannonContraption owner) {}
+
+    private static MountedSlotBank mountedAt(Level level, BlockPos pos) {
+        for (var entity : level.getEntitiesOfClass(PitchOrientedContraptionEntity.class, new AABB(pos))) {
+            if (!(entity.getContraption() instanceof AbstractMountedCannonContraption owner) || owner.disassembled) continue;
+            var local = BlockPos.containing(entity.toLocalVector(Vec3.atCenterOf(pos), 1));
+            var breech = owner.presentBlockEntities.get(local);
+            if (breech instanceof MountedRocketStorage) return new MountedSlotBank(breech, owner);
+        }
+        return null;
+    }
+
     @Override protected Direction getInteractionDirection() {
-        return cachedState.getValue(BlockStateProperties.FACING).getOpposite();
+        return cachedState.hasProperty(BlockStateProperties.FACING)
+            ? cachedState.getValue(BlockStateProperties.FACING).getOpposite() : Direction.UP;
     }
     @Override protected Vec3 getInteractionPositionVector() {
         return Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(getInteractionDirection().getNormal()).scale(0.5));
     }
     @Override public ItemStack insert(ArmBlockEntity arm, ItemStack stack, boolean simulate) {
         var breech = level.getBlockEntity(pos);
-        if (!(breech instanceof MountedRocketStorage) || breech.isRemoved()) return stack;
-        return super.insert(arm, stack, simulate);
+        if (breech instanceof MountedRocketStorage && !breech.isRemoved()) return super.insert(arm, stack, simulate);
+        if (!level.getBlockState(pos).isAir()) return stack;
+        var mounted = mountedAt(level, pos);
+        return mounted == null ? stack : new MountedRocketItemHandler(mounted.breech(), mounted.owner())
+            .insertFirstAvailable(stack, simulate);
     }
 }

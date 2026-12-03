@@ -57,8 +57,6 @@ public final class BalanceDefaults {
     public static final int BIG_LAUNCHER_MAX_LENGTH = 8;
     public static final int SMALL_LAUNCHER_SPREAD_REFERENCE_LENGTH = 5;
     public static final float SMALL_LAUNCHER_SHORT_SPREAD = 1.7625f;
-    public static final double RAPID_CYCLING_RATE = 2.0;
-    public static final double TRAVERSE_GEAR_SPEED = 1.5;
     public static final int SMALL_ARMING_TICKS = 20;
     public static final int MEDIUM_ARMING_TICKS = 40;
     public static final int BIG_ARMING_TICKS = 100;

@@ -74,7 +74,7 @@ final class ContentChecks {
                 require(payload.cbcatfix$getMaxPoweredSpeed() == com.cbcatfix.rocket.RocketBalance.maxSpeed(stack), "large speed");
                 require(payload.cbcatfix$getMaximumDurability() == com.cbcatfix.rocket.RocketBalance.maximumDurability(stack), "large durability");
                 var baseline = RocketProjectileFactory.create(item("cbcatfix:big_" + kind + "_rocket"), level);
-                float scale = com.cbcatfix.rocket.RocketBalance.payloadScale(payload.cbcatfix$getPayloadCount());
+                float scale = com.cbcatfix.rocket.RocketBalance.payloadScale(payload);
                 require(Math.abs(projectile.getProjectileMass() - baseline.getProjectileMass() * scale) < 0.001,
                     "large payload mass configured once");
                 checks += 6;

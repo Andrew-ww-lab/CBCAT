@@ -41,10 +41,10 @@ public final class ClusterPayload {
 
     public static java.util.List<ItemStack> catalogShells() {
         var result = new ArrayList<ItemStack>();
-        for (var block : java.util.List.of(com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK,
-                com.dsvv.cbcat.registry.BlockRegister.CLUSTER_CARTRIDGE_BLOCK,
-                com.dsvv.cbcat.registry.BlockRegister.CLUSTER_CASELESS_BLOCK)) {
-            for (String type : ACTIVE_TYPES) {
+        for (String type : ACTIVE_TYPES) {
+            for (var block : java.util.List.of(com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK,
+                    com.dsvv.cbcat.registry.BlockRegister.CLUSTER_CARTRIDGE_BLOCK,
+                    com.dsvv.cbcat.registry.BlockRegister.CLUSTER_CASELESS_BLOCK)) {
                 var stack = block.asStack();
                 stack.set(DataComponentRegistry.CLUSTER_PROJECTILE, type);
                 stack.set(DataComponentRegistry.CLUSTER_FUZES, ItemContainerContents.fromItems(java.util.Collections.nCopies(8,

@@ -173,8 +173,9 @@ public final class ClientStartupProbe {
                 throw new AssertionError("Missing launcher schematic");
             for (int i = 0; i < 600; i++) scene.tick();
             if (!scene.isFinished()) throw new AssertionError("Ponder scene did not finish");
-            if (scene.getWorld().getBlockState(new net.minecraft.core.BlockPos(2,3,2)).getBlock() != com.cbcatfix.rocket.LauncherModules.TRAVERSE.get())
-                throw new AssertionError("Ponder module replacement did not execute");
+            if (com.cbcatfix.rocket.LauncherModules.isRetiredModule(
+                scene.getWorld().getBlockState(new net.minecraft.core.BlockPos(2,3,2)).getBlock()))
+                throw new AssertionError("Ponder still shows a retired launcher module");
         }
         System.out.println("CBCAT PONDER: both item registrations, localized title, schematic and complete timeline checked");
         mc.setScreen(net.createmod.ponder.foundation.ui.PonderUI.of(net.minecraft.resources.ResourceLocation.parse("cbc_at:steel_rocket_pod_breech")));

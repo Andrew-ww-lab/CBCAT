@@ -21,7 +21,7 @@ public final class RocketPayloadScenes {
         scene.idle(110);
         scene.overlay().showControls(util.vector().centerOf(2, 1, 2), net.createmod.catnip.math.Pointing.DOWN, 80)
             .withItem(com.cbcatfix.munitions.CbcatFixMunitions.HEAVY_FLAK_ITEM.get().getDefaultInstance());
-        scene.overlay().showText(120).attachKeyFrame().text("Small FLAK uses the autocannon round’s burst. Medium and large FLAK release a forward cone of fragments. Medium FLAK uses the heavy-autocannon shell; double payload releases twice as many fragments.")
+        scene.overlay().showText(120).attachKeyFrame().text("Small FLAK uses an autocannon round. Medium FLAK uses a heavy-autocannon shell. JEI shows the matching charge for each rocket.")
             .pointAt(util.vector().centerOf(2, 1, 2));
         scene.idle(130);
         scene.markAsFinished();

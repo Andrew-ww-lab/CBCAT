@@ -2,12 +2,10 @@ package com.cbcatfix.mixin;
 
 import com.cbcatfix.config.CbcatFixConfig;
 import com.dsvv.cbcat.cannon.heavy_autocannon.munitions.AbstractHeavyAutocannonProjectileItem;
-import com.simibubi.create.foundation.utility.CreateLang;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -46,12 +44,12 @@ public class MunitionItemTooltipMixin {
         }
 
         boolean shiftDown = Screen.hasShiftDown();
-        cbcatfix$addHoldShift(shiftDown, tooltip);
+        com.cbcatfix.client.AmmunitionDescriptions.addShiftPrompt(tooltip, shiftDown);
         if (!shiftDown) {
             return;
         }
 
-        com.cbcatfix.client.AmmunitionDescriptions.append(tooltip, profile, false);
+        com.cbcatfix.client.AmmunitionDescriptions.append(tooltip, profile);
 
         CbcatFixConfig.HeatSettings heatSettings = cbcatfix$heatSettings(itemId);
         if (heatSettings != null) {
@@ -77,19 +75,6 @@ public class MunitionItemTooltipMixin {
         return value == Math.rint(value)
             ? Long.toString(Math.round(value))
             : String.format(java.util.Locale.ROOT, "%.1f", value);
-    }
-
-    private static void cbcatfix$addHoldShift(boolean shiftDown, List<Component> tooltip) {
-        String[] prompt = CreateLang.translateDirect("tooltip.holdForDescription", "$").getString().split("\\$", 2);
-        if (prompt.length != 2) {
-            return;
-        }
-        MutableComponent line = Component.literal("")
-            .append(Component.literal(prompt[0]).withStyle(ChatFormatting.DARK_GRAY))
-            .append(CreateLang.translateDirect("tooltip.keyShift")
-                .withStyle(shiftDown ? ChatFormatting.WHITE : ChatFormatting.GRAY))
-            .append(Component.literal(prompt[1]).withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(line);
     }
 
     private static void cbcatfix$addSpecification(

@@ -236,8 +236,7 @@ public abstract class RocketLauncherAssemblyMixin extends AbstractMountedCannonC
                 // firing another lane on that stale assembled owner.
                 if (!entity.isAlive() || entity.getContraption() != this) break;
                 if (cooldown.cbcatfix$getCooldown() <= 0) continue;
-                double interval = cooldown.cbcatfix$getCooldown() / (com.cbcatfix.rocket.RocketBalance.launcherRate(RocketMounts.tier(be), cbcatfix$lanes.size())
-                    * com.cbcatfix.rocket.SmallLauncherStructure.rateMultiplier(this))
+                double interval = cooldown.cbcatfix$getCooldown() / com.cbcatfix.rocket.RocketBalance.launcherRate(RocketMounts.tier(be), cbcatfix$lanes.size())
                     + cbcatfix$intervalRemainder;
                 int ticks = Math.max(1, (int) Math.floor(interval));
                 cbcatfix$intervalRemainder = interval - Math.floor(interval);
@@ -262,8 +261,7 @@ public abstract class RocketLauncherAssemblyMixin extends AbstractMountedCannonC
         var breech = presentBlockEntities.get(startPos);
         if (!(breech instanceof MountedRocketStorage)) return;
         cir.setReturnValue(Math.min(1200, (int) Math.round(cir.getReturnValue()
-            * com.cbcatfix.rocket.RocketBalance.launcherRate(RocketMounts.tier(breech), cbcatfix$lanes.size())
-            * com.cbcatfix.rocket.SmallLauncherStructure.rateMultiplier(this))));
+            * com.cbcatfix.rocket.RocketBalance.launcherRate(RocketMounts.tier(breech), cbcatfix$lanes.size()))));
     }
 
     @Inject(method = "addBlocksToWorld", at = @At("HEAD"))

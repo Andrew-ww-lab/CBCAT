@@ -80,10 +80,21 @@ public final class ShellLoading {
             }
         }
         var items = entries.stream().map(ItemStack::getItem).collect(Collectors.toSet());
+        var anchors = new java.util.HashMap<Item, ItemStack>();
+        if (event.getTab() == com.dsvv.cbcat.registry.TabRegister.SIMPLE_TAB.get()) {
+            for (var entry : event.getParentEntries()) {
+                if (event.getSearchEntries().contains(entry)) anchors.putIfAbsent(entry.getItem(), entry);
+            }
+        }
         for (var stack : catalog()) {
             if (items.contains(stack.getItem()) && event.getParentEntries().stream()
                     .noneMatch(existing -> ItemStack.isSameItemSameComponents(existing, stack))) {
-                event.accept(stack, visibility);
+                var anchor = anchors.get(stack.getItem());
+                if (anchor == null) event.accept(stack, visibility);
+                else {
+                    event.insertAfter(anchor, stack, visibility);
+                    anchors.put(stack.getItem(), stack);
+                }
             }
         }
     }

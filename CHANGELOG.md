@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — update branch
+## 1.2.0.49
 
 ### Added
 
@@ -15,7 +15,9 @@
   modules and ammunition.
 - Individual rocket slot loading, compact placed rocket stacks and Create
   placement assistance for existing launchers and piles.
-- Rapid Cycling and Traverse modules with casting, drilling and finishing.
+- Mechanical Crafters assemble 12 configurable rocket families. JEI shows examples in the native Create category.
+- The creative tab groups rockets by size and preserves extra item variants contributed by other mods.
+- Legacy Rapid Cycling and Traverse sections keep their registry IDs and behave as standard sections.
 - Launcher side-lane assembly, shared arming and sequential firing.
 
 ### Changed
@@ -63,11 +65,11 @@
 
 ### Compatibility
 
-- Development Radars baseline updated to the user-supplied 5.0-EA-3.1.1.
+- Development Radars baseline updated to the user-supplied 5.1.3-nightly.
   Adapted weapon context, contact snapshots and airborne RWR type identifiers.
   Older Radars versions no longer satisfy the optional dependency minimum.
 - Radars 5 electronic-warfare integration uses its public chaff, jamming and
-  RWR APIs; Traverse adapts its powered aiming speed cap.
+  RWR APIs.
 - Sable remains optional. Development compile/runtime baseline updated from
   2.0.5 to 2.0.6 for NeoForge 1.21.1.
 - Jade and JEI integrations remain optional; Kaboom internals are not used.

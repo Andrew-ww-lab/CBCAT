@@ -1,0 +1,1 @@
+allprojects { afterEvaluate { sourceSets.main.java.srcDir('dev/creative-checks/java') } }

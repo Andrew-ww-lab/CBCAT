@@ -16,8 +16,7 @@ public class BigHEATRocketProjectile extends AbstractMediumFuzedRocket<HA_HEProj
 
     @Override
     protected void detonate(Position pos) {
-        int payloadCount = ((RocketPayloadAccess) this).cbcatfix$getPayloadCount();
-        float payloadScale = com.cbcatfix.rocket.RocketBalance.payloadScale(payloadCount);
+        float payloadScale = com.cbcatfix.rocket.RocketBalance.payloadScale((RocketPayloadAccess) this);
         HeatEffect.detonate(this, pos, this.getDeltaMovement(), payloadScale, CbcatFixConfig.BIG_ROCKET_HEAT);
     }
 

@@ -28,6 +28,6 @@ public class SmallSmokeRocketProjectile extends com.dsvv.cbcat.cannon.rocketpod.
 
     @Override
     protected void detonate(Position pos) {
-        if (!level().isClientSide()) { CbcatSmokeCompat.detonate(this, pos, com.cbcatfix.rocket.RocketBalance.payloadScale(((RocketPayloadAccess)this).cbcatfix$getPayloadCount())); }
+        if (!level().isClientSide()) { CbcatSmokeCompat.detonate(this, pos, com.cbcatfix.rocket.RocketBalance.payloadScale((RocketPayloadAccess) this)); }
     }
 }

@@ -4,7 +4,7 @@ import com.cbcatfix.CbcatFix;
 import com.cbcatfix.rocket.LauncherModules;
 import com.cbcatfix.rocket.LegacySmallLaunchers;
 import com.cbcatfix.rocket.RocketComponents;
-import com.cbcatfix.rocket.RocketGroundPlacement;
+
 import com.dsvv.cbcat.cannon.medium_rocketpod.MediumRocketPodBlock;
 import com.dsvv.cbcat.cannon.rocketpod.RocketPodBlock;
 import com.dsvv.cbcat.registry.BlockRegister;
@@ -13,7 +13,7 @@ import com.dsvv.cbcat.registry.TabRegister;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
+
 import java.util.stream.Stream;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -41,16 +41,13 @@ public final class AmmunitionCatalog {
         var ordered = new ArrayList<ItemStack>();
         // Preserve native unrelated entries and third-party contributions in their existing order.
         var launchers = event.getParentEntries().stream().filter(AmmunitionCatalog::isLauncherStack)
+            .filter(stack -> ItemStack.isSameItemSameComponents(stack, stack.getItem().getDefaultInstance()))
             .filter(stack -> !CbcatFix.MOD_ID.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace()))
             .sorted(Comparator.<ItemStack>comparingInt(stack ->
                 ((BlockItem) stack.getItem()).getBlock() instanceof RocketPodBlock ? 0 : 1)
+                .thenComparing(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().endsWith("_breech"))
                 .thenComparing(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).toString())).toList();
         ordered.addAll(launchers);
-        for (var module : List.of(LauncherModules.RAPID, LauncherModules.TRAVERSE,
-            LauncherModules.UNBORED_RAPID, LauncherModules.UNBORED_TRAVERSE,
-            LauncherModules.UNFINISHED_RAPID, LauncherModules.UNFINISHED_TRAVERSE,
-            LauncherModules.RAPID_MOULD, LauncherModules.TRAVERSE_MOULD))
-            ordered.add(new ItemStack(module.get()));
         ordered.add(CbcatFixMunitions.MEDIUM_ROCKET_POD_ITEM.get().getDefaultInstance());
         ordered.add(CbcatFixMunitions.MEDIUM_ROCKET_POD_BREECH_ITEM.get().getDefaultInstance());
         ordered.add(CbcatFixMunitions.LARGE_ROCKET_POD_ITEM.get().getDefaultInstance());
@@ -59,14 +56,6 @@ public final class AmmunitionCatalog {
             ordered.add(new ItemStack(casting.mould().get()));
             ordered.add(new ItemStack(casting.blank().get()));
         }
-        addRocketFamilies(ordered);
-        ordered.addAll(ClusterPayload.catalogShells());
-        ordered.add(CbcatFixMunitions.FLAK_SHELL_ITEM.get().getDefaultInstance());
-        ordered.add(CbcatFixMunitions.HEAVY_HE_SHELL_ITEM.get().getDefaultInstance());
-        ordered.add(CbcatFixMunitions.HEAT_SHELL_ITEM.get().getDefaultInstance());
-        ordered.add(CbcatFixMunitions.HEAVY_FLAK_ITEM.get().getDefaultInstance());
-        ordered.add(CbcatFixMunitions.HEAVY_FLAK_ITEM.get().getCreativeTabCartridgeItem(false));
-        ordered.add(CbcatFixMunitions.HEAVY_FLAK_ITEM.get().getCreativeTabCartridgeItem(true));
         ordered.add(CbcatFixMunitions.ROCKET_PROPELLANT_MIXTURE.get().getDefaultInstance());
         ordered.add(CbcatFixMunitions.SOLID_ROCKET_PROPELLANT.get().getDefaultInstance());
         if (ModList.get().isLoaded("create_radar")) {
@@ -75,14 +64,35 @@ public final class AmmunitionCatalog {
             BuiltInRegistries.ITEM.getOptional(guidedFuze)
                 .ifPresent(item -> ordered.add(item.getDefaultInstance()));
         }
-        var owned = ordered.stream().map(ItemStack::getItem).collect(Collectors.toSet());
-        var remove = Stream.concat(event.getParentEntries().stream(), event.getSearchEntries().stream())
-            .filter(stack -> owned.contains(stack.getItem()) || RocketGroundPlacement.isRocket(stack)).toList();
-        remove.forEach(stack -> event.remove(stack, vis));
-        var anchor = event.getParentEntries().stream().findFirst().orElse(ItemStack.EMPTY);
-        for (var stack : ordered) {
-            if (anchor.isEmpty()) event.accept(stack, vis);
-            else event.insertBefore(anchor, stack, vis);
+        addRocketFamilies(ordered);
+        ordered.add(CbcatFixMunitions.HEAVY_FLAK_ITEM.get().getDefaultInstance());
+        ordered.add(CbcatFixMunitions.HEAVY_FLAK_ITEM.get().getCreativeTabCartridgeItem(false));
+        ordered.add(CbcatFixMunitions.HEAVY_FLAK_ITEM.get().getCreativeTabCartridgeItem(true));
+        ordered.add(CbcatFixMunitions.HEAVY_HE_SHELL_ITEM.get().getDefaultInstance());
+        ordered.add(CbcatFixMunitions.HEAT_SHELL_ITEM.get().getDefaultInstance());
+        ordered.add(CbcatFixMunitions.FLAK_SHELL_ITEM.get().getDefaultInstance());
+        ordered.addAll(ClusterPayload.catalogShells());
+        // Replace exact native samples. Add-ons can supply the same item with different components.
+        var replaced = new ArrayList<>(ordered);
+        replaced.add(ItemRegister.FLAK_ROCKET_ITEM.get().getCreativeTabCartridgeItem(18));
+        replaced.add(ItemRegister.HE_ROCKET_ITEM.get().getCreativeTabCartridgeItem(18));
+        replaced.add(ItemRegister.HEI_ROCKET_ITEM.get().getCreativeTabCartridgeItem(18));
+        replaced.add(ItemRegister.MEDIUM_HE_ROCKET_ITEM.get().getCreativeTabCartridgeItem(36));
+        replaced.add(ItemRegister.MEDIUM_HEF_ROCKET_ITEM.get().getCreativeTabCartridgeItem(36));
+        replaced.add(ItemRegister.MEDIUM_HEAT_ROCKET_ITEM.get().getCreativeTabCartridgeItem(36));
+        replaced.add(com.dsvv.cbcat.cluster_munition.FuzedClusterProjectileBlock.getHighExplosiveAntiTankWithImpactFuze());
+        for (var sample : replaced) event.remove(sample, vis);
+        insertGroup(event, ordered, event.getParentEntries().stream().findFirst().orElse(ItemStack.EMPTY),
+            CreativeModeTab.TabVisibility.PARENT_TAB_ONLY);
+        insertGroup(event, ordered, event.getSearchEntries().stream().findFirst().orElse(ItemStack.EMPTY),
+            CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);
+    }
+
+    private static void insertGroup(BuildCreativeModeTabContentsEvent event, List<ItemStack> stacks,
+                                    ItemStack anchor, CreativeModeTab.TabVisibility visibility) {
+        for (var stack : stacks) {
+            if (anchor.isEmpty()) event.accept(stack, visibility);
+            else event.insertBefore(anchor, stack, visibility);
         }
     }
 
@@ -95,18 +105,18 @@ public final class AmmunitionCatalog {
 
     private static void addRocketFamilies(List<ItemStack> ordered) {
         List<RocketCreativePair> rockets = List.of(
-            new RocketCreativePair(CbcatFixMunitions.HEAVY_FLAK_ITEM.get(), CbcatFixMunitions.MEDIUM_FLAK_ROCKET_ITEM.get()),
-            new RocketCreativePair(CBCItems.FLAK_AUTOCANNON_ROUND.get(), ItemRegister.FLAK_ROCKET_ITEM.get()),
             new RocketCreativePair(ItemRegister.HE_ITEM.get(), ItemRegister.HE_ROCKET_ITEM.get()),
             new RocketCreativePair(ItemRegister.HEI_ITEM.get(), ItemRegister.HEI_ROCKET_ITEM.get()),
+            new RocketCreativePair(CBCItems.FLAK_AUTOCANNON_ROUND.get(), ItemRegister.FLAK_ROCKET_ITEM.get()),
+            new RocketCreativePair(ItemRegister.HA_SMOKE_ITEM.get(), CbcatFixMunitions.SMALL_SMOKE_ROCKET_ITEM.get()),
             new RocketCreativePair(ItemRegister.HA_HE_ITEM.get(), ItemRegister.MEDIUM_HE_ROCKET_ITEM.get()),
             new RocketCreativePair(ItemRegister.HA_HEF_ITEM.get(), ItemRegister.MEDIUM_HEF_ROCKET_ITEM.get()),
             new RocketCreativePair(ItemRegister.HA_HEAT_ITEM.get(), ItemRegister.MEDIUM_HEAT_ROCKET_ITEM.get()),
-            new RocketCreativePair(ItemRegister.HA_SMOKE_ITEM.get(), CbcatFixMunitions.SMALL_SMOKE_ROCKET_ITEM.get()),
-            new RocketCreativePair(CbcatFixMunitions.FLAK_SHELL_ITEM.get(), CbcatFixMunitions.BIG_FLAK_ROCKET_ITEM.get()),
-            new RocketCreativePair(BlockRegister.CLUSTER_BLOCK.asItem(), CbcatFixMunitions.BIG_CLUSTER_ROCKET_ITEM.get()),
+            new RocketCreativePair(CbcatFixMunitions.HEAVY_FLAK_ITEM.get(), CbcatFixMunitions.MEDIUM_FLAK_ROCKET_ITEM.get()),
             new RocketCreativePair(CBCBlocks.HE_SHELL.asItem(), CbcatFixMunitions.BIG_HE_ROCKET_ITEM.get()),
-            new RocketCreativePair(CbcatFixMunitions.HEAT_SHELL_ITEM.get(), CbcatFixMunitions.BIG_HEAT_ROCKET_ITEM.get())
+            new RocketCreativePair(CbcatFixMunitions.HEAT_SHELL_ITEM.get(), CbcatFixMunitions.BIG_HEAT_ROCKET_ITEM.get()),
+            new RocketCreativePair(CbcatFixMunitions.FLAK_SHELL_ITEM.get(), CbcatFixMunitions.BIG_FLAK_ROCKET_ITEM.get()),
+            new RocketCreativePair(BlockRegister.CLUSTER_BLOCK.asItem(), CbcatFixMunitions.BIG_CLUSTER_ROCKET_ITEM.get())
         );
 
         for (RocketCreativePair pair : rockets) {

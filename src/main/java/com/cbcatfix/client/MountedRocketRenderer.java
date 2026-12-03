@@ -7,6 +7,10 @@ import com.cbcatfix.rocket.RocketMounts;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import com.cbcatfix.rocket.RocketBalance;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -37,6 +41,17 @@ public final class MountedRocketRenderer<T extends BlockEntity> implements Block
     public static void renderContents(BlockEntity breech, PoseStack pose, MultiBufferSource buffers, int light) {
         if (!(breech instanceof MountedRocketStorage storage)) return;
         var renderer = Minecraft.getInstance().getItemRenderer();
+        // A small pod contains the entire model inside one opaque block. Sample its open ends.
+        var level = breech.getLevel();
+        if (level != null && RocketMounts.tier(breech) == RocketBalance.Tier.SMALL) {
+            var facing = breech.getBlockState().getValue(BlockStateProperties.FACING);
+            var pos = breech.getBlockPos();
+            int front = LevelRenderer.getLightColor(level, pos.relative(facing));
+            int rear = LevelRenderer.getLightColor(level, pos.relative(facing.getOpposite()));
+            light = LightTexture.pack(
+                Math.max(LightTexture.block(light), Math.max(LightTexture.block(front), LightTexture.block(rear))),
+                Math.max(LightTexture.sky(light), Math.max(LightTexture.sky(front), LightTexture.sky(rear))));
+        }
         for (int slot = 0; slot < storage.cbcatfix$slotCount(); slot++) {
             var rocket = storage.cbcatfix$rocketInSlot(slot);
             if (rocket.isEmpty()) continue;

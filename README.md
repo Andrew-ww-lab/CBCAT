@@ -44,15 +44,15 @@ profiles because its Radars adapter uses an incompatible API.
   4 blocks/tick, with a 600-tick lifetime. Their configured fuzes still apply.
 - Maximum launcher length, including the breech: Small 3, Medium 5, Large 8 blocks.
 - Assembly prepares the launcher for 20 / 40 / 100 ticks respectively.
-- Insert rockets into individual compatible empty tubes while unassembled.
+- Insert rockets into individual compatible empty tubes. A Mechanical Arm can also load an assembled pod while its breech occupies the selected deposit position.
   Removal and fuze editing preserve individual rocket data.
 - Hold a rocket and aim at an existing launcher or rocket pile to preview the
   next valid position. Empty ground intentionally has no placement hint.
 - Hold Shift over items for Create-style summaries. The Small launcher has
   an introductory Ponder scene; the four new payloads have
   a shared payload tutorial, including fuel/payload variants.
-- Rapid Cycling and Traverse modules are produced through casting, drilling
-  and finishing. Traverse affects powered aiming; mouse aiming remains direct.
+- Existing Rapid Cycling and Traverse sections have standard launcher behavior.
+  Their registry entries remain available for old saves.
 - Cluster assembly requires eight fuzed submunitions. Each secondary fuze is
   retained separately from the main fuze. Consult JEI for the current recipes.
 

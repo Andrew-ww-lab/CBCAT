@@ -24,7 +24,8 @@ public final class RocketBalance {
         ItemStack warhead = payload.copyOne();
         int payloadCount = warhead.isEmpty() ? 1 : Math.clamp(warhead.getCount(), 1, 3);
         ItemStack fuze = rocketStack.getOrDefault(CBCDataComponents.FUZE, ItemContainerContents.EMPTY).copyOne();
-        payloadAccess.cbcatfix$flightState().propellantCount = rocketStack.getOrDefault(com.cbcatfix.rocket.RocketComponents.PROPELLANT.get(), 0);
+        var state = payloadAccess.cbcatfix$flightState();
+        state.propellantCount = rocketStack.getOrDefault(RocketComponents.PROPELLANT.get(), 0);
         payloadAccess.cbcatfix$flightState().controlModule = RocketControlModule.installed(rocketStack);
         payloadAccess.cbcatfix$flightState().activeRadarEquipped = payloadAccess.cbcatfix$flightState().controlModule.is(
             com.cbcatfix.munitions.CbcatFixMunitions.ROCKET_CONTROL_MODULE.get());
@@ -34,7 +35,9 @@ public final class RocketBalance {
         payloadAccess.cbcatfix$configureFlight(maxSpeed(rocketStack));
         payloadAccess.cbcatfix$configureDurability(maximumDurability(rocketStack));
 
-        int fuel = RocketStackFactory.getFuelTicks(rocketStack);
+        var loadout = state.propellantCount > 0
+            ? RocketLoadout.of(tierForRocketItem(rocketStack.getItem()), payloadCount, state.propellantCount) : null;
+        int fuel = loadout == null ? RocketStackFactory.getFuelTicks(rocketStack) : loadout.fuelTicks();
         payloadAccess.cbcatfix$setPoweredFlightTicks(fuel);
         if (projectile instanceof com.dsvv.cbcat.cannon.rocketpod.munitions.AbstractRocket<?> smallRocket) {
             smallRocket.setFuel(Math.min(fuel, 127));
@@ -42,16 +45,27 @@ public final class RocketBalance {
             mediumRocket.setFuel(Math.min(fuel, 127));
         }
 
-        float payloadScale = payloadScale(payloadCount);
-        projectile.setProjectileMass(projectile.getProjectileMass() * payloadScale);
-        payloadAccess.cbcatfix$flightState().launchMass = projectile.getProjectileMass();
-        payloadAccess.cbcatfix$flightState().motorMassScale = payloadScale;
+        // CBC uses projectile mass for impacts. Loadout weight only changes motor response.
+        float legacyScale = legacyPayloadScale(payloadCount);
+        projectile.setProjectileMass(projectile.getProjectileMass() * legacyScale);
+        state.launchMass = projectile.getProjectileMass();
+        state.motorMassScale = loadout == null ? legacyScale : loadout.responseMultiplier();
         AbstractCannonProjectileAccess damageAccess = (AbstractCannonProjectileAccess) projectile;
-        damageAccess.cbcatfix$setDamage(damageAccess.cbcatfix$getDamage() * payloadScale
+        damageAccess.cbcatfix$setDamage(damageAccess.cbcatfix$getDamage() * payloadScale(payloadAccess)
             * CbcatFixConfig.value(CbcatFixConfig.ROCKET_DAMAGE_MULTIPLIER).floatValue());
     }
 
-    public static float payloadScale(int payloadCount) {
+    public static float payloadScale(RocketPayloadAccess rocket) {
+        return payloadScale(rocket.cbcatfix$getPayloadCount(), rocket.cbcatfix$flightState().propellantCount > 0);
+    }
+
+    public static float payloadScale(int payloadCount, boolean configured) {
+        if (!configured) return legacyPayloadScale(payloadCount);
+        if (payloadCount >= 3) return 2.25f;
+        return payloadCount == 2 ? 1.75f : 1.0f;
+    }
+
+    static float legacyPayloadScale(int payloadCount) {
         return payloadCount > 1 ? CbcatFixConfig.value(CbcatFixConfig.DOUBLE_PAYLOAD_MULTIPLIER).floatValue() : 1.0f;
     }
 

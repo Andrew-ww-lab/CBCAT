@@ -35,7 +35,6 @@ final class LauncherProgressionChecks {
                     check(cannon.assemble(fixture, ROOT), "valid " + facing + length + module);
                     check(((LauncherReadiness) cannon).cbcatfix$armingTicksRemaining() == 20, "new Small session");
                     check(cannon.getBlocks().size() == length, "total length includes module/breech");
-                    check(SmallLauncherStructure.rateMultiplier(cannon) == (module.startsWith("rapid") ? 2 : 1), "Rapid once");
                     // A side module may face the opposite way along the same axis.
                     var side = ROOT.relative(LauncherAssembly.right(facing));
                     lane(fixture, side, facing, length, module);
@@ -112,17 +111,13 @@ final class LauncherProgressionChecks {
         for (var unfinished : java.util.List.of(LauncherModules.UNFINISHED_RAPID.get(), LauncherModules.UNFINISHED_TRAVERSE.get())) {
             var unbored = unfinished == LauncherModules.UNFINISHED_RAPID.get() ? LauncherModules.UNBORED_RAPID.get() : LauncherModules.UNBORED_TRAVERSE.get();
             check(rbasamoyai.createbigcannons.crafting.BlockRecipesManager.getRecipes().stream()
-                .anyMatch(recipe -> recipe instanceof rbasamoyai.createbigcannons.crafting.casting.CannonCastingRecipe casting
-                    && casting.getResultBlock() == unbored && casting.shape().fluidSize() == 900), "casting produces unbored blank");
-            var drilling = rbasamoyai.createbigcannons.crafting.BlockRecipesManager.getRecipes().stream()
-                .filter(recipe -> recipe instanceof rbasamoyai.createbigcannons.crafting.boring.DrillBoringBlockRecipe)
-                .map(recipe -> (rbasamoyai.createbigcannons.crafting.boring.DrillBoringBlockRecipe) recipe)
-                .filter(recipe -> recipe.getResultBlock() == unfinished).findFirst().orElseThrow();
+                .noneMatch(recipe -> recipe instanceof rbasamoyai.createbigcannons.crafting.casting.CannonCastingRecipe casting
+                    && casting.getResultBlock() == unbored), "retired module casting removed");
+            check(rbasamoyai.createbigcannons.crafting.BlockRecipesManager.getRecipes().stream()
+                .noneMatch(recipe -> recipe instanceof rbasamoyai.createbigcannons.crafting.boring.DrillBoringBlockRecipe drilling
+                    && drilling.getResultBlock() == unfinished), "retired module drilling removed");
             for (var direction : Direction.values()) {
                 var blank = unbored.defaultBlockState().setValue(BlockStateProperties.FACING, direction);
-                check(drilling.matches(blank, direction), "drilling accepts axial blank");
-                check(drilling.getResultState(blank).getValue(BlockStateProperties.FACING) == direction, "drilling preserves facing");
-                check(!drilling.matches(blank, direction.getAxis() == Direction.Axis.Y ? Direction.NORTH : Direction.UP), "drilling rejects transverse axis");
                 var be = unbored.newBlockEntity(ROOT, blank);
                 check(be != null && be.getType().isValid(blank), "native unbored block entity registered");
             }
@@ -137,9 +132,8 @@ final class LauncherProgressionChecks {
             try {
                 unfinished.useItemOn(ingredient, state, fixture, ROOT, player, net.minecraft.world.InteractionHand.MAIN_HAND,
                     new net.minecraft.world.phys.BlockHitResult(ROOT.getCenter(), Direction.UP, ROOT, false));
-                check(ingredient.getCount() == 1, "finishing consumes exactly one component");
-                check(fixture.getBlockState(ROOT).equals(unfinished.getCompleteBlockState(state)), "native finishing result/orientation");
-                check(fixture.getBlockEntity(ROOT) instanceof com.dsvv.cbcat.cannon.rocketpod.RocketPodBlockEntity, "native finished rail BE");
+                check(ingredient.getCount() == 2, "retired module consumes no component");
+                check(fixture.getBlockState(ROOT).equals(state), "retired module cannot be finished");
             } finally { player.getAbilities().instabuild = creative; }
         }
     }

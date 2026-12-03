@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Редактор рецептів · CBCAT Fix</title>
+  <link rel="stylesheet" href="editor.css">
+  <script defer src="generated/catalog.js"></script>
+  <script defer src="model.js"></script>
+  <script defer src="editor.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="brand-icon" aria-hidden="true"></span><div><h1>Редактор рецептів</h1><p>CBCAT Fix · Minecraft 1.21.1</p></div></div>
+    <div class="file-actions">
+      <span id="save-status" role="status" class="save-status"></span>
+      <button id="import" type="button">Імпорт JSON</button>
+      <button id="export" type="button" class="primary">Експорт проєкту</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
+    </div>
+  </header>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <main class="workspace">
+    <aside class="library" aria-label="Рецепти">
+      <div class="section-heading"><h2>Рецепти</h2><button id="new" type="button" title="Створити чернетку">＋ Новий</button></div>
+      <label class="sr-only" for="recipe-search">Пошук рецептів</label>
+      <input id="recipe-search" placeholder="Знайти рецепт…" autocomplete="off">
+      <nav id="recipe-list" aria-label="Список рецептів"></nav>
+    </aside>
+
+    <section class="workbench" aria-label="Редагування рецепта">
+      <div class="workbench-heading">
+        <div><h2 id="recipe-title"></h2><p class="mono" id="header-id"></p></div>
+        <span id="recipe-status" class="status-chip"></span>
+      </div>
+      <div class="work-actions">
+        <button id="duplicate" type="button">Дублювати</button>
+        <button id="restore" type="button">Відновити оригінал</button>
+        <button id="approve" type="button" class="approve">Погодити</button>
+      </div>
+      <div id="configuration" class="configuration" hidden></div>
+      <div id="bench-content"></div>
+      <div id="sequence" class="sequence" hidden></div>
+      <section class="overview" aria-labelledby="overview-title">
+        <h3 id="overview-title">Огляд рецепта</h3>
+        <div id="overview"></div>
+      </section>
+      <details id="comparison" class="comparison">
+        <summary>Порівняти з чинним рецептом</summary>
+        <div id="comparison-body"></div>
+      </details>
+      <details class="metadata">
+        <summary>Параметри й нотатки</summary>
+        <div class="meta-fields">
+          <label>ID рецепта<input id="recipe-id" class="mono"></label>
+          <label>Тип<select id="recipe-type"></select></label>
+          <label>Група<select id="recipe-group"></select></label>
+          <label>Кількість результату<input id="output-count" type="number" min="1" max="99" step="1"></label>
+        </div>
+        <label>Нотатки<textarea id="notes" rows="3" placeholder="Що треба врахувати під час впровадження"></textarea></label>
+      </details>
+    </section>
+
+    <aside class="catalog" aria-label="Каталог предметів">
+      <div class="section-heading"><h2>Предмети</h2><span class="counter" id="catalog-count"></span></div>
+      <label class="sr-only" for="item-search">Пошук предметів</label>
+      <input id="item-search" placeholder="Назва, ID або #тег" autocomplete="off">
+      <div class="filters">
+        <label><span class="sr-only">Мод</span><select id="mod-filter"></select></label>
+        <label><span class="sr-only">Категорія</span><select id="category-filter"></select></label>
+      </div>
+      <label class="sr-only" for="tag-filter">Фільтр за тегом</label>
+      <input id="tag-filter" list="catalog-tags" placeholder="Фільтр за тегом" autocomplete="off">
+      <datalist id="catalog-tags"></datalist>
+      <div class="tabs" role="group" aria-label="Добірка предметів">
+        <button id="tab-all" type="button" aria-pressed="true">Усі</button>
+        <button id="tab-favorites" type="button" aria-pressed="false">Улюблені</button>
+        <button id="tab-used" type="button" aria-pressed="false">Часті</button>
+      </div>
+      <div id="pick-hint" class="pick-hint" aria-live="polite"></div>
+      <div id="ingredients" class="ingredients"></div>
+      <div class="pagination"><button id="prev" type="button">←</button><span id="catalog-page"></span><button id="next" type="button">→</button></div>
+    </aside>
+  </main>
+</body>
+</html>

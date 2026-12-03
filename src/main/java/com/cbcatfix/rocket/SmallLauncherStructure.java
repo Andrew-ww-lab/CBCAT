@@ -48,21 +48,9 @@ public final class SmallLauncherStructure {
         return List.copyOf(roles);
     }
 
-    public static LauncherModuleBlock.Module module(AbstractMountedCannonContraption cannon) {
-        var root = cannon.getBlocks().get(cannon.getStartPos());
-        if (root == null || !isSteel(root.state())) return null;
-        var info = cannon.getBlocks().get(cannon.getStartPos().relative(cannon.initialOrientation()));
-        return info != null && info.state().getBlock() instanceof LauncherModuleBlock block
-            && block.isComplete(info.state()) ? block.module() : null;
-    }
-
     public static float spread(int length) {
         return Math.max(0, BalanceDefaults.SMALL_LAUNCHER_SHORT_SPREAD
             * (BalanceDefaults.SMALL_LAUNCHER_SPREAD_REFERENCE_LENGTH - length)
             / (BalanceDefaults.SMALL_LAUNCHER_SPREAD_REFERENCE_LENGTH - 2));
-    }
-
-    public static double rateMultiplier(AbstractMountedCannonContraption cannon) {
-        return module(cannon) == LauncherModuleBlock.Module.RAPID ? BalanceDefaults.RAPID_CYCLING_RATE : 1;
     }
 }

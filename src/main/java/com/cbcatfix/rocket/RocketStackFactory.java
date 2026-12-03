@@ -11,6 +11,10 @@ import rbasamoyai.createbigcannons.index.CBCDataComponents;
 import java.util.List;
 
 public final class RocketStackFactory {
+    public static final int MIN_CHARGES = 1;
+    public static final int MAX_CHARGES = 3;
+    public static final int MIN_PROPELLANT = 1;
+
     public static boolean isLegacyIngredient(ItemStack stack) {
         var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (!id.getNamespace().equals("cbcatfix")) return false;
@@ -18,6 +22,10 @@ public final class RocketStackFactory {
         return name.equals("small_rocket_propellant") || name.equals("medium_rocket_propellant")
             || name.equals("large_rocket_propellant") || (RocketGroundPlacement.isRocket(stack)
             && (name.endsWith("_double_payload") || name.endsWith("_double_fuel")));
+    }
+
+    public static int maxPropellant(RocketBalance.Tier tier) {
+        return capacity(tier) - MIN_CHARGES;
     }
 
     public static int capacity(RocketBalance.Tier tier) {
@@ -50,8 +58,7 @@ public final class RocketStackFactory {
 
     public static int getFuelTicks(ItemStack stack) {
         if (stack.has(RocketComponents.PROPELLANT.get())) {
-            // Counts describe the assembled item. Class fuel settings apply until configuration balance is approved.
-            return RocketBalance.fullFlightTicks(RocketBalance.tierForRocketItem(stack.getItem()));
+            return RocketLoadout.of(stack).fuelTicks();
         }
         CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
         if (usesConfiguredFuel(stack)) {

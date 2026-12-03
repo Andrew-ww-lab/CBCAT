@@ -26,11 +26,7 @@ public final class LauncherJeiPlugin implements IModPlugin {
     }
 
     @Override public void registerRecipes(mezz.jei.api.registration.IRecipeRegistration registration) {
-        var propellant = com.cbcatfix.munitions.CbcatFixMunitions.SOLID_ROCKET_PROPELLANT.get().getDefaultInstance();
-        registration.addItemStackInfo(propellant, net.minecraft.network.chat.Component.translatable(
-            "jei.cbcatfix.configurable_rocket", com.cbcatfix.rocket.RocketStackFactory.capacity(com.cbcatfix.rocket.RocketBalance.Tier.SMALL),
-            com.cbcatfix.rocket.RocketStackFactory.capacity(com.cbcatfix.rocket.RocketBalance.Tier.MEDIUM),
-            com.cbcatfix.rocket.RocketStackFactory.capacity(com.cbcatfix.rocket.RocketBalance.Tier.BIG)));
+        ConfiguredRocketsJei.registerInfo(registration);
     }
 
     @Override public void registerItemSubtypes(ISubtypeRegistration registration) {
@@ -65,6 +61,7 @@ public final class LauncherJeiPlugin implements IModPlugin {
 
     @Override public void onRuntimeAvailable(IJeiRuntime runtime) {
         HeavyCartridgeJei.addRecipes(runtime);
+        ConfiguredRocketsJei.addExamples(runtime);
         var ingredients = runtime.getIngredientManager();
         var currentClusters = com.cbcatfix.munitions.ClusterPayload.catalogShells();
         var clusterItems = currentClusters.stream().map(net.minecraft.world.item.ItemStack::getItem).collect(java.util.stream.Collectors.toSet());
@@ -76,7 +73,9 @@ public final class LauncherJeiPlugin implements IModPlugin {
         if(!legacyShells.isEmpty())ingredients.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK,legacyShells);
         ingredients.addIngredientsAtRuntime(VanillaTypes.ITEM_STACK,com.cbcatfix.munitions.loading.ShellLoading.catalog());
         var hidden = ingredients.getAllIngredients(VanillaTypes.ITEM_STACK).stream()
-            .filter(stack -> LegacySmallLaunchers.isLegacy(stack) || com.cbcatfix.rocket.RocketStackFactory.isLegacyIngredient(stack) || (!com.cbcatfix.rocket.RocketControlModule.integrationAvailable()
+            .filter(stack -> stack.getItem() instanceof net.minecraft.world.item.BlockItem block
+                && com.cbcatfix.rocket.LauncherModules.isRetiredModule(block.getBlock())
+                || LegacySmallLaunchers.isLegacy(stack) || com.cbcatfix.rocket.RocketStackFactory.isLegacyIngredient(stack) || (!com.cbcatfix.rocket.RocketControlModule.integrationAvailable()
                 && stack.is(com.cbcatfix.munitions.CbcatFixMunitions.ROCKET_CONTROL_MODULE.get()))).toList();
         // JEI normally omits them already because the creative entries were removed.
         if (!hidden.isEmpty()) ingredients.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);

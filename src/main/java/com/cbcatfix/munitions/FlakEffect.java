@@ -1,6 +1,8 @@
 package com.cbcatfix.munitions;
 
 import com.cbcatfix.config.CbcatFixConfig;
+import com.cbcatfix.rocket.RocketBalance;
+import com.cbcatfix.rocket.RocketPayloadAccess;
 import net.minecraft.core.Position;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
@@ -40,8 +42,9 @@ public final class FlakEffect {
         Vec3 direction = source.getDeltaMovement();
         if (direction.lengthSqr() < 1e-8) direction = source.getOrientation();
         // The opening charge is local; the forward CBC fragments provide the main effect.
+        float payloadScale = source instanceof RocketPayloadAccess rocket ? RocketBalance.payloadScale(rocket) : 1.0f;
         var explosion = new AirburstExplosion(level, source, source.indirectArtilleryFire(false),
-            pos.x(), pos.y(), pos.z(), blockPower * com.cbcatfix.rocket.RocketBalance.payloadScale(payloadCount), power * com.cbcatfix.rocket.RocketBalance.payloadScale(payloadCount),
+            pos.x(), pos.y(), pos.z(), blockPower * payloadScale, power * payloadScale,
             CBCConfigs.server().munitions.damageRestriction.get().explosiveInteraction());
         CreateBigCannons.handleCustomExplosion(level, explosion);
         if (!explosion.wasExecuted()) return; // Respect native explosion cancellation for the whole payload.

@@ -3,23 +3,23 @@
   "accept_mirrored": false,
   "category": "misc",
   "key": {
-    "F": {
-      "item": "cbcatfix:solid_rocket_propellant"
+    "C": {
+      "item": "createbigcannons:steel_scrap"
     },
     "I": {
       "item": "create:iron_sheet"
     },
-    "N": {
-      "item": "minecraft:iron_nugget"
+    "F": {
+      "item": "cbcatfix:solid_rocket_propellant"
     },
     "W": {
       "item": "cbc_at:he_item"
     }
   },
   "pattern": [
-    "  I ",
-    "F NW",
-    "  I "
+    "CII ",
+    "F  W",
+    "CII "
   ],
   "result": {
     "id": "cbc_at:he_rocket_item",

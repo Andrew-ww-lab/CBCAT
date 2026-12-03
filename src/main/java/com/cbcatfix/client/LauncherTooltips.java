@@ -45,7 +45,6 @@ public final class LauncherTooltips {
         var block = item.getBlock();
         if (block instanceof rbasamoyai.createbigcannons.cannons.CannonContraptionProviderBlock cannon
             && !cannon.isComplete(block.defaultBlockState())) return;
-        var module = block instanceof com.cbcatfix.rocket.LauncherModuleBlock special ? special : null;
         var state = block.defaultBlockState();
         RocketBalance.Tier tier;
         AutocannonMaterial material;
@@ -57,11 +56,7 @@ public final class LauncherTooltips {
                 ? RocketBalance.Tier.BIG : RocketBalance.Tier.MEDIUM;
             material = medium.getAutocannonMaterial();
         } else return;
-        if (module != null) add(lines, module.module() == com.cbcatfix.rocket.LauncherModuleBlock.Module.RAPID ? "rapid" : "traverse");
-        String[] prompt = com.simibubi.create.foundation.utility.CreateLang.translateDirect("tooltip.holdForDescription", "$").getString().split("\\$", 2);
-        if (prompt.length == 2) lines.add(Component.literal(prompt[0]).withStyle(ChatFormatting.DARK_GRAY)
-            .append(com.simibubi.create.foundation.utility.CreateLang.translateDirect("tooltip.keyShift").withStyle(expanded ? ChatFormatting.WHITE : ChatFormatting.GRAY))
-            .append(Component.literal(prompt[1]).withStyle(ChatFormatting.DARK_GRAY)));
+        com.cbcatfix.client.AmmunitionDescriptions.addShiftPrompt(lines, expanded);
         if (!expanded) return;
         lines.add(Component.translatable("tooltip.cbcatfix.launcher.properties").withStyle(ChatFormatting.GRAY));
         var breechBlock = switch (tier) {
@@ -88,10 +83,8 @@ public final class LauncherTooltips {
         property(lines, "type", Component.translatable("tooltip.cbcatfix.launcher.type." + tier.name().toLowerCase(Locale.ROOT)));
         property(lines, "range", Component.translatable("tooltip.cbcatfix.launcher.blocks", minimum, maximum));
         property(lines, "capacity_label", Component.literal(Integer.toString(storage.cbcatfix$slotCount())));
-        double moduleRate = module != null && module.module() == com.cbcatfix.rocket.LauncherModuleBlock.Module.RAPID
-            ? com.cbcatfix.balance.BalanceDefaults.RAPID_CYCLING_RATE : 1;
         property(lines, "rate_label", Component.translatable("tooltip.cbcatfix.launcher.rpm",
-            number(Math.min(1200, nativeMaxRate * RocketBalance.launcherRate(tier, 1) * moduleRate))));
+            number(Math.min(1200, nativeMaxRate * RocketBalance.launcherRate(tier, 1)))));
         if (steelSmall) add(lines, "length_accuracy");
         else {
             float reduction = properties.spreadReductionPerBarrel() * RocketBalance.launcherSpreadFactor(tier);
@@ -101,13 +94,8 @@ public final class LauncherTooltips {
         }
         property(lines, "weight_label", Component.translatable("block.createbigcannons.autocannon.tooltip.weightImpact.goggles", number(properties.weight() * 2)));
         property(lines, "arming_label", Component.translatable("tooltip.cbcatfix.launcher.seconds", number(com.cbcatfix.rocket.LauncherReadiness.duration(tier) / 20.0)));
-        if (module != null) {
-            add(lines, "module_position");
-            add(lines, "one_module");
-            add(lines, module.module() == com.cbcatfix.rocket.LauncherModuleBlock.Module.RAPID ? "rapid_detail" : "traverse_detail");
-        } else if (steelSmall) add(lines, "module_position");
         String sides = tier == RocketBalance.Tier.SMALL || RocketMounts.podSide(state) == 3 ? "welded_sides" : "sides";
-        add(lines, tier == RocketBalance.Tier.BIG ? "single" : steelSmall ? "matching_structure" : sides);
+        add(lines, tier == RocketBalance.Tier.BIG ? "single" : sides);
     }
 
     private static void property(List<Component> lines, String key, Component value) {

@@ -19,6 +19,8 @@ import rbasamoyai.createbigcannons.index.CBCMunitionPropertiesHandlers;
 public class CbcatFixMunitions {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, com.cbcatfix.CbcatFix.MOD_ID);
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, com.cbcatfix.CbcatFix.MOD_ID);
+    public static final DeferredHolder<Item, Item> INCOMPLETE_ROCKET_CONTROL_MODULE = ITEMS.register("incomplete_rocket_control_module",
+        () -> new com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem(new Item.Properties()));
     public static final DeferredHolder<Item, com.cbcatfix.rocket.RocketControlModule> ROCKET_CONTROL_MODULE =
         ITEMS.register("rocket_control_module", com.cbcatfix.rocket.RocketControlModule::new);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, com.cbcatfix.CbcatFix.MOD_ID);

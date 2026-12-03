@@ -41,11 +41,11 @@ public final class AssemblyAuditChecks {
         checks += LauncherProgressionChecks.run(level);
         checks += RocketPlacementChecks.run(level);
         if (net.neoforged.fml.ModList.get().isLoaded("create_radar")) {
-            checks += OptionalTraverseChecks.run();
             checks += OptionalRadarWeaponChecks.run(level);
         }
         checkTwinAssembly(level);
         checkRecipes(level);
+        checks += ConfiguredRocketChecks.run(level);
         checks += ContentChecks.run(level);
         checks += ClusterDispersionChecks.run(level);
         checks += OrientationChecks.run(level);

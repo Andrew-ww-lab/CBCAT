@@ -50,7 +50,7 @@ public final class RocketFlightState {
     public void readMotorMass(CompoundTag tag, int payloadCount) {
         double saved = tag.getDouble("CbcatFixMotorMassScale");
         motorMassScale = Double.isFinite(saved) && saved > 0
-            ? Math.clamp(saved, 0.1, 2.0) : RocketBalance.payloadScale(payloadCount);
+            ? Math.clamp(saved, 0.1, 2.0) : RocketBalance.legacyPayloadScale(payloadCount);
     }
 
     public void writeSpawnFields(RegistryFriendlyByteBuf buffer) {

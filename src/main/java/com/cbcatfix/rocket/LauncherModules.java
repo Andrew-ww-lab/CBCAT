@@ -95,10 +95,18 @@ public final class LauncherModules {
     private static DeferredHolder<Block, IncompleteAutocannonBlock> unfinished(String id,
         java.util.function.Supplier<? extends Block> result, java.util.function.Supplier<CannonCastShape> shape,
         com.tterrag.registrate.util.nullness.NonNullSupplier<? extends net.minecraft.world.level.ItemLike> part) {
-        var block = CbcatFixMunitions.BLOCKS.register(id, () -> new IncompleteAutocannonBlock(
+        var block = CbcatFixMunitions.BLOCKS.<IncompleteAutocannonBlock>register(id, () -> new IncompleteAutocannonBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5, 6).noOcclusion(),
             CBCAutocannonMaterials.STEEL, LauncherShapes.get(RocketBalance.Tier.SMALL, false, net.minecraft.core.Direction.UP),
-            shape, () -> result.get(), part));
+            shape, () -> result.get(), part) {
+            @Override
+            public net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack,
+                    net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+                    net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player,
+                    net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+                return net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            }
+        });
         CbcatFixMunitions.ITEMS.register(id, () -> new BlockItem(block.get(), new Item.Properties()));
         return block;
     }
@@ -106,6 +114,11 @@ public final class LauncherModules {
     public static boolean isUnfinished(Block block) {
         return block == UNFINISHED_RAPID.get() || block == UNFINISHED_TRAVERSE.get()
             || block == UNBORED_RAPID.get() || block == UNBORED_TRAVERSE.get();
+    }
+
+    public static boolean isRetiredModule(Block block) {
+        return block instanceof LauncherModuleBlock || isUnfinished(block)
+            || block == RAPID_MOULD.get() || block == TRAVERSE_MOULD.get();
     }
 
     public static void register(IEventBus bus) {

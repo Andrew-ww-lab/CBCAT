@@ -78,9 +78,7 @@ public final class RocketControlModule extends Item {
 
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
-        lines.add(bindingLabel(stack));
-        String status = integrationAvailable() ? "available" : "inactive";
-        lines.add(Component.translatable("tooltip.cbcatfix.control_module." + status)
-            .withStyle(net.minecraft.ChatFormatting.GRAY));
+        String state = !integrationAvailable() ? "inactive" : stack.has(RocketComponents.BINDING.get()) ? "bound" : "unlinked";
+        lines.add(Component.translatable("tooltip.cbcatfix.control_module." + state).withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 }

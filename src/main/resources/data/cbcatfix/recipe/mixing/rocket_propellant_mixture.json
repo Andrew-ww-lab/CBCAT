@@ -2,10 +2,18 @@
   "type": "create:mixing",
   "ingredients": [
     {
-      "item": "createbigcannons:congealed_nitro"
+      "item": "createbigcannons:nitropowder"
     },
     {
-      "item": "create:cinder_flour"
+      "item": "minecraft:paper"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 300,
+      "fluid": "minecraft:water"
+    },
+    {
+      "item": "minecraft:redstone"
     }
   ],
   "results": [

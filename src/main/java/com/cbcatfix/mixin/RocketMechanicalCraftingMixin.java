@@ -20,7 +20,7 @@ import rbasamoyai.createbigcannons.index.CBCDataComponents;
 
 import java.util.List;
 
-/** Native Create matching/consumption, with only CBC payload component transfer added. */
+/** Keep Create's consumption while resolving the extra inputs and the real output components. */
 @Mixin(value = MechanicalCraftingRecipe.class, remap = false)
 public abstract class RocketMechanicalCraftingMixin extends ShapedRecipe {
     protected RocketMechanicalCraftingMixin(String group, CraftingBookCategory category,
@@ -31,7 +31,7 @@ public abstract class RocketMechanicalCraftingMixin extends ShapedRecipe {
     @Override
     public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
         ItemStack result = super.assemble(input, registries);
-        if (result.has(com.cbcatfix.rocket.RocketComponents.PROPELLANT.get())) return cbcatfix$assembleConfigured(input, result);
+        if (cbcatfix$isConfiguredRocket(result)) return cbcatfix$assembleConfigured(input, result);
         if (com.cbcatfix.munitions.ClusterPayload.isAssembly(result))
             return com.cbcatfix.munitions.ClusterPayload.assemble(input, result);
         if (cbcatfix$isWarheadAssembly(result) && input.items().stream()
@@ -49,7 +49,7 @@ public abstract class RocketMechanicalCraftingMixin extends ShapedRecipe {
         at = @At("HEAD"), cancellable = true)
     private void cbcatfix$matchConfigured(CraftingInput input, Level level, CallbackInfoReturnable<Boolean> cir) {
         ItemStack result = getResultItem(level.registryAccess());
-        if (result.has(com.cbcatfix.rocket.RocketComponents.PROPELLANT.get())) {
+        if (cbcatfix$isConfiguredRocket(result)) {
             cir.setReturnValue(!cbcatfix$assembleConfigured(input, result.copy()).isEmpty());
         }
     }
@@ -59,6 +59,9 @@ public abstract class RocketMechanicalCraftingMixin extends ShapedRecipe {
         if (input.width() != getWidth() || input.height() != getHeight()) return ItemStack.EMPTY;
         var fuel = com.cbcatfix.munitions.CbcatFixMunitions.SOLID_ROCKET_PROPELLANT.get();
         ItemStack template = result.getOrDefault(CBCDataComponents.PROJECTILE, ItemContainerContents.EMPTY).copyOne();
+        if (template.isEmpty()) return ItemStack.EMPTY;
+        var layout = com.cbcatfix.crafting.RocketCraftingLayout.of(this, template);
+        if (layout == null) return ItemStack.EMPTY;
         int charges = 0;
         int propellant = 0;
         var ingredients = getIngredients();
@@ -67,12 +70,15 @@ public abstract class RocketMechanicalCraftingMixin extends ShapedRecipe {
             var expected = ingredients.get(i);
             if (!expected.isEmpty() && !expected.test(stack)) return ItemStack.EMPTY;
             if (stack.isEmpty()) continue;
+            if (expected.isEmpty() && !layout.contains(i)) return ItemStack.EMPTY;
+            // Each occupied crafter supplies one item. The stack count belongs to its inventory.
             if (stack.is(fuel)) propellant++;
             else if (ItemStack.isSameItem(stack, template)) charges++;
             else if (expected.isEmpty()) return ItemStack.EMPTY;
         }
         int capacity = RocketStackFactory.capacity(com.cbcatfix.rocket.RocketBalance.tierForRocketItem(result.getItem()));
-        if (charges < 1 || charges > 3 || propellant < 1 || charges + propellant > capacity) return ItemStack.EMPTY;
+        if (charges < RocketStackFactory.MIN_CHARGES || charges > RocketStackFactory.MAX_CHARGES
+            || propellant < RocketStackFactory.MIN_PROPELLANT || charges + propellant > capacity) return ItemStack.EMPTY;
         ItemStack payload = cbcatfix$payload(input, template);
         if (payload.isEmpty()) return ItemStack.EMPTY;
         result.set(CBCDataComponents.PROJECTILE, ItemContainerContents.fromItems(List.of(payload.copyWithCount(charges))));
@@ -98,6 +104,11 @@ public abstract class RocketMechanicalCraftingMixin extends ShapedRecipe {
         if (!cbcatfix$isRocketAssembly(result)) return;
         ItemStack template = result.getOrDefault(CBCDataComponents.PROJECTILE, ItemContainerContents.EMPTY).copyOne();
         if (cbcatfix$payload(input, template).isEmpty()) cir.setReturnValue(false);
+    }
+
+    @Unique
+    private static boolean cbcatfix$isConfiguredRocket(ItemStack result) {
+        return result.has(com.cbcatfix.rocket.RocketComponents.PROPELLANT.get()) && RocketGroundPlacement.isRocket(result);
     }
 
     @Unique
@@ -132,7 +143,7 @@ public abstract class RocketMechanicalCraftingMixin extends ShapedRecipe {
             clean.remove(CBCDataComponents.FUZE);
             if (com.cbcatfix.munitions.ClusterPayload.isAssembly(clean)) {
                 // Matching submunition types can carry different secondary fuzes.
-                // Preserve both sets instead of duplicating the last input's fuzes.
+                // Preserve each set in crafter order, including unoccupied fuze positions.
                 var component = com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_FUZES;
                 var originals = clean.getOrDefault(component, ItemContainerContents.EMPTY).stream().toList();
                 for (int index = 0; index < 8; index++)
