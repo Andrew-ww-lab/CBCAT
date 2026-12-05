@@ -47,10 +47,11 @@ apply from: 'gradle/rocket-models.gradle'
 tasks.named('processResources') {
     dependsOn('generateRocketStackModels')
     dependsOn('generateLauncherModel')
+    inputs.property('mod_name', providers.gradleProperty('mod_name'))
     inputs.property('mod_version', project.version)
     inputs.property('mod_authors', providers.gradleProperty('mod_authors'))
     filesMatching('META-INF/neoforge.mods.toml') {
-        expand(mod_version: project.version, mod_authors: providers.gradleProperty('mod_authors').get())
+        expand(mod_name: providers.gradleProperty('mod_name').get(), mod_version: project.version, mod_authors: providers.gradleProperty('mod_authors').get())
     }
 }
 

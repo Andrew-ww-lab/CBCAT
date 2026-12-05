@@ -26,7 +26,7 @@
     }
   },
   "result": {
-    "id": "cbc_at:cluster",
+    "id": "cbcatfix:cluster_hef_shell",
     "count": 1,
     "components": {
       "cbc_at:cluster_projectile": "tooltip.cbc_at.ha_hef",

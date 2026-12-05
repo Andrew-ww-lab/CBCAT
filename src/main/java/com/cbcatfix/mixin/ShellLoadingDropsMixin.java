@@ -23,7 +23,8 @@ public abstract class ShellLoadingDropsMixin {
         List<ItemStack> drops = callback.getReturnValue();
         if (drops.isEmpty()) return;
         ItemStack base = ShellLoading.base(state.getBlock());
-        if (base.isEmpty()) return;
+        boolean cluster = state.is(com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK.get());
+        if (base.isEmpty() && !cluster) return;
 
         BlockPos pos = BlockPos.containing(builder.getParameter(LootContextParams.ORIGIN));
         ItemStack shell = state.getBlock().getCloneItemStack(builder.getLevel(), pos, state);
@@ -32,9 +33,9 @@ public abstract class ShellLoadingDropsMixin {
             if (drop.is(base.getItem()) || drop.is(state.getBlock().asItem())) {
                 ItemStack loaded = shell.copyWithCount(drop.getCount());
                 loaded.applyComponents(drop.getComponentsPatch());
-                ItemStack resultShell = ShellLoading.withMode(loaded, ShellLoading.mode(base));
+                ItemStack resultShell = cluster ? loaded : ShellLoading.withMode(loaded, ShellLoading.mode(base));
                 resultShell.setCount(drop.getCount());
-                result.add(resultShell);
+                result.add(com.cbcatfix.munitions.ClusterPayload.identify(resultShell));
             } else {
                 result.add(drop);
             }

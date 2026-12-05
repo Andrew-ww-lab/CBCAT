@@ -75,7 +75,7 @@ public final class LauncherJeiPlugin implements IModPlugin {
         var hidden = ingredients.getAllIngredients(VanillaTypes.ITEM_STACK).stream()
             .filter(stack -> stack.getItem() instanceof net.minecraft.world.item.BlockItem block
                 && com.cbcatfix.rocket.LauncherModules.isRetiredModule(block.getBlock())
-                || LegacySmallLaunchers.isLegacy(stack) || com.cbcatfix.rocket.RocketStackFactory.isLegacyIngredient(stack) || (!com.cbcatfix.rocket.RocketControlModule.integrationAvailable()
+                || stack.is(com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK.asItem()) || LegacySmallLaunchers.isLegacy(stack) || com.cbcatfix.rocket.RocketStackFactory.isLegacyIngredient(stack) || (!com.cbcatfix.rocket.RocketControlModule.integrationAvailable()
                 && stack.is(com.cbcatfix.munitions.CbcatFixMunitions.ROCKET_CONTROL_MODULE.get()))).toList();
         // JEI normally omits them already because the creative entries were removed.
         if (!hidden.isEmpty()) ingredients.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);

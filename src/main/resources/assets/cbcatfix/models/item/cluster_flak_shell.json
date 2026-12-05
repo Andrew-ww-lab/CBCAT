@@ -1,0 +1,17 @@
+{
+  "parent": "cbcatfix:item/cluster_flak",
+  "overrides": [
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 1
+      },
+      "model": "cbcatfix:item/cluster_cartridge_flak"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 2
+      },
+      "model": "cbcatfix:item/cluster_caseless_flak"
+    }
+  ]
+}

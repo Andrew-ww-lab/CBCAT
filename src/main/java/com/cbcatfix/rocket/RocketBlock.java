@@ -116,9 +116,9 @@ public class RocketBlock extends FuzedProjectileBlock<RocketBlockEntity, RocketB
                 Direction facing = RocketGeometry.horizontalFacing(state.getValue(FACING));
                 var center = RocketGeometry.bodyCenter(tier(state), facing, slot, rocketBlockEntity.isIndependent());
                 var hitOffset = hit.getLocation().subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(pos)).subtract(center);
-                boolean body = hitOffset.dot(net.minecraft.world.phys.Vec3.atLowerCornerOf(facing.getNormal()))
-                    <= RocketGeometry.bodyLength(tier(state)) * 0.5 - 0.125;
-                if (body && hand == InteractionHand.MAIN_HAND
+                double axial = hitOffset.dot(net.minecraft.world.phys.Vec3.atLowerCornerOf(facing.getNormal()));
+                boolean body = axial <= RocketGeometry.bodyLength(tier(state)) * 0.5 - 0.125;
+                if (body && (!held.isEmpty() || RocketControlModule.hitsBand(axial)) && hand == InteractionHand.MAIN_HAND
                     && RocketControlModule.interact(rocketBlockEntity.getSelectedRocket(), held, player)) {
                     if (!level.isClientSide()) rocketBlockEntity.setChangedAndSync();
                     return ItemInteractionResult.sidedSuccess(level.isClientSide());
@@ -144,6 +144,15 @@ public class RocketBlock extends FuzedProjectileBlock<RocketBlockEntity, RocketB
             rocketBlockEntity.selectRocket(slot);
             InteractionResult inherited;
             try {
+                var facing = RocketGeometry.horizontalFacing(state.getValue(FACING));
+                var center = RocketGeometry.bodyCenter(tier(state), facing, slot, rocketBlockEntity.isIndependent());
+                double axial = hit.getLocation().subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(pos)).subtract(center)
+                    .dot(net.minecraft.world.phys.Vec3.atLowerCornerOf(facing.getNormal()));
+                if (player.getMainHandItem().isEmpty() && RocketControlModule.hitsBand(axial)
+                    && RocketControlModule.interact(rocketBlockEntity.getSelectedRocket(), ItemStack.EMPTY, player)) {
+                    if (!level.isClientSide()) rocketBlockEntity.setChangedAndSync();
+                    return InteractionResult.sidedSuccess(level.isClientSide());
+                }
                 inherited = super.useWithoutItem(state, level, pos, player, hit);
             } finally {
                 rocketBlockEntity.clearSelection();

@@ -21,6 +21,10 @@ public final class RocketComponents {
         COMPONENTS.register("control_binding", () -> DataComponentType.<GlobalPos>builder()
             .persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC).build());
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> COMPUTER_BINDING =
+        COMPONENTS.register("computer_binding", () -> DataComponentType.<GlobalPos>builder()
+            .persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC).build());
+
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> PROPELLANT =
         COMPONENTS.register("propellant_count", () -> DataComponentType.<Integer>builder()
             .persistent(Codec.intRange(1, 7)).networkSynchronized(ByteBufCodecs.VAR_INT).build());

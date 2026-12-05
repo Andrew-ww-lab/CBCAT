@@ -28,7 +28,7 @@ public class CbcatFix {
     );
 
     public CbcatFix(IEventBus modEventBus, net.neoforged.fml.ModContainer modContainer) {
-        LOGGER.info("[CBCAT Fix] Loaded — ControlPitchContraption.onRecoil compatibility patch active.");
+        LOGGER.info("Loaded — ControlPitchContraption.onRecoil compatibility patch active.");
 
         initializeCbcatRecipeSerializers();
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, com.cbcatfix.config.CbcatFixConfig.SPEC);
@@ -71,7 +71,7 @@ public class CbcatFix {
 
     private static void initializeCbcatRecipeSerializers() {
         int recipeSerializerCount = com.dsvv.cbcat.registry.RecipeRegister.values().length;
-        LOGGER.info("[CBCAT Fix] Initialized {} cbc_at recipe serializers before registry events.", recipeSerializerCount);
+        LOGGER.info("Initialized {} cbc_at recipe serializers before registry events.", recipeSerializerCount);
     }
 
 }

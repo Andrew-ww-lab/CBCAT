@@ -1,0 +1,9 @@
+{
+  "values": [
+    "cbcatfix:cluster_he_shell",
+    "cbcatfix:cluster_hef_shell",
+    "cbcatfix:cluster_flak_shell",
+    "cbcatfix:cluster_smoke_shell",
+    "cbc_at:cluster"
+  ]
+}

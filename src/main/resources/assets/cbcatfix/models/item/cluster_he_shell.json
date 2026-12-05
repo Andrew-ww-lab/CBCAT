@@ -1,0 +1,17 @@
+{
+  "parent": "cbcatfix:item/cluster_he",
+  "overrides": [
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 1
+      },
+      "model": "cbcatfix:item/cluster_cartridge_he"
+    },
+    {
+      "predicate": {
+        "cbcatfix:shell_loading": 2
+      },
+      "model": "cbcatfix:item/cluster_caseless_he"
+    }
+  ]
+}

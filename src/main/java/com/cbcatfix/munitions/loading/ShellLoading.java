@@ -30,7 +30,8 @@ public final class ShellLoading {
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         var own = ShellLoadingBlocks.BACKENDS.get(id + "/" + mode);
         if (own != null) return own.get();
-        String name = ExtraDataRegister.getProjectile(stack);
+        String name = ExtraDataRegister.getProjectile(stack.getItem() instanceof com.cbcatfix.munitions.ClusterShellItem
+            ? com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK.asStack() : stack);
         var entry = name.isEmpty() ? null : ExtraDataRegister.getCartridge(name + (mode.equals("caseless") ? " caseless" : ""));
         return entry == null ? null : entry.get();
     }
@@ -60,14 +61,9 @@ public final class ShellLoading {
         var result = new ArrayList<ItemStack>();
         for (var item : BuiltInRegistries.ITEM) {
             var base = item.getDefaultInstance();
-            if (!eligible(base)) continue;
-            var variants = base.is(com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK.asItem())
-                ? com.cbcatfix.munitions.ClusterPayload.catalogShells().stream().filter(stack -> mode(stack).isEmpty()).toList()
-                : List.of(base);
-            for (var variant : variants) {
-                result.add(withMode(variant, "charged"));
-                result.add(withMode(variant, "caseless"));
-            }
+            if (!eligible(base) || com.cbcatfix.munitions.ClusterPayload.isAssembly(base)) continue;
+            result.add(withMode(base, "charged"));
+            result.add(withMode(base, "caseless"));
         }
         return result;
     }

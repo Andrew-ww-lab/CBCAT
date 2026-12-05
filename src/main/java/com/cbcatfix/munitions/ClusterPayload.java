@@ -15,6 +15,22 @@ public final class ClusterPayload {
     private static final java.util.List<String> ACTIVE_TYPES = java.util.List.of(
         "tooltip.cbc_at.ha_he", "tooltip.cbc_at.ha_hef", FLAK, "tooltip.cbc_at.ha_smoke");
 
+    private static final java.util.Map<String, java.util.function.Supplier<ClusterShellItem>> SHELLS = new java.util.LinkedHashMap<>();
+
+    static void registerItems() {
+        for (String type : ACTIVE_TYPES) {
+            String suffix = type.substring(type.lastIndexOf('.') + 1).replace("ha_", "");
+            SHELLS.put(type, CbcatFixMunitions.ITEMS.register("cluster_" + suffix + "_shell", () -> new ClusterShellItem(type)));
+        }
+    }
+
+    public static ItemStack identify(ItemStack stack) {
+        if (!stack.is(com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK.asItem())) return stack;
+        var shell = SHELLS.get(stack.get(DataComponentRegistry.CLUSTER_PROJECTILE));
+        if (shell == null) return stack;
+        return stack.transmuteCopy(shell.get(), stack.getCount());
+    }
+
     public static com.dsvv.cbcat.cannon.heavy_autocannon.munitions.AbstractFuzedHeavyAutocannonProjectileItem part(String type) {
         if (FLAK.equals(type)) return CbcatFixMunitions.HEAVY_FLAK_ITEM.get();
         var nativePart = ExtraDataRegister.clusterParts(type);
@@ -33,7 +49,7 @@ public final class ClusterPayload {
             payload.set(DataComponentRegistry.CLUSTER_PROJECTILE, type);
             payload.set(DataComponentRegistry.CLUSTER_FUZES, ItemContainerContents.fromItems(java.util.Collections.nCopies(8,
                 new ItemStack(rbasamoyai.createbigcannons.index.CBCItems.IMPACT_FUZE.get()))));
-            copy.set(CBCDataComponents.PROJECTILE, ItemContainerContents.fromItems(java.util.List.of(payload)));
+            copy.set(CBCDataComponents.PROJECTILE, ItemContainerContents.fromItems(java.util.List.of(identify(payload))));
             variants.add(copy);
         }
         return variants;
@@ -42,21 +58,18 @@ public final class ClusterPayload {
     public static java.util.List<ItemStack> catalogShells() {
         var result = new ArrayList<ItemStack>();
         for (String type : ACTIVE_TYPES) {
-            for (var block : java.util.List.of(com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK,
-                    com.dsvv.cbcat.registry.BlockRegister.CLUSTER_CARTRIDGE_BLOCK,
-                    com.dsvv.cbcat.registry.BlockRegister.CLUSTER_CASELESS_BLOCK)) {
-                var stack = block.asStack();
-                stack.set(DataComponentRegistry.CLUSTER_PROJECTILE, type);
-                stack.set(DataComponentRegistry.CLUSTER_FUZES, ItemContainerContents.fromItems(java.util.Collections.nCopies(8,
-                    new ItemStack(rbasamoyai.createbigcannons.index.CBCItems.IMPACT_FUZE.get()))));
-                result.add(com.cbcatfix.munitions.loading.ShellLoading.normalize(stack));
-            }
+            var stack = SHELLS.get(type).get().getDefaultInstance();
+            stack.set(DataComponentRegistry.CLUSTER_FUZES, ItemContainerContents.fromItems(java.util.Collections.nCopies(8,
+                new ItemStack(rbasamoyai.createbigcannons.index.CBCItems.IMPACT_FUZE.get()))));
+            result.add(stack);
+            result.add(com.cbcatfix.munitions.loading.ShellLoading.withMode(stack, "charged"));
+            result.add(com.cbcatfix.munitions.loading.ShellLoading.withMode(stack, "caseless"));
         }
         return result;
     }
 
     public static boolean isAssembly(ItemStack result) {
-        return result.is(com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK.asItem());
+        return result.getItem() instanceof ClusterShellItem || result.is(com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK.asItem());
     }
 
     public static ItemStack assemble(CraftingInput input, ItemStack result) {

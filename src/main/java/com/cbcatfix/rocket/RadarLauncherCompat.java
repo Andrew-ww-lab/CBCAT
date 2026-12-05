@@ -15,7 +15,7 @@ public final class RadarLauncherCompat {
 
     public static void register() {
         WeaponShotAdapterRegistry.register("cbcatfix:rocket_launchers", RadarLauncherCompat::resolve);
-        CbcatFix.LOGGER.info("[CBCAT Fix] Radars 5 rocket launcher adapter registered (native direct mount aiming).");
+        CbcatFix.LOGGER.info("Radars 5 rocket launcher adapter registered (native direct mount aiming).");
     }
 
     private static WeaponShotProfile resolve(WeaponShotContext context) {

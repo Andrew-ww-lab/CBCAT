@@ -16,7 +16,7 @@
       "item": "cbcatfix:solid_rocket_propellant"
     },
     "W": {
-      "item": "cbc_at:cluster"
+      "tag": "cbcatfix:cluster_shells"
     }
   },
   "pattern": [
@@ -34,7 +34,7 @@
         {
           "slot": 0,
           "item": {
-            "id": "cbc_at:cluster",
+            "id": "cbcatfix:cluster_he_shell",
             "count": 1
           }
         }

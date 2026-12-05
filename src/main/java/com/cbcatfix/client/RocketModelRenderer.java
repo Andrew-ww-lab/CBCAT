@@ -68,10 +68,12 @@ public final class RocketModelRenderer {
         pose.pushPose();
         float width = foldedFins ? (float) RocketGeometry.stackBodyWidth(tier) + 1f / 80
             : (float) RocketGeometry.stackBodyWidth(tier) + 1f / 64;
-        pose.scale(width, 1f / 16, width);
-        pose.translate(-0.5, -0.5, -0.5);
-        net.minecraft.client.Minecraft.getInstance().getBlockRenderer().renderSingleBlock(
-            com.simibubi.create.AllBlocks.BRASS_BLOCK.getDefaultState(), pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        // CBC's fuze partial spans x/y 7..9 and z 16..17 in model pixels.
+        pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90));
+        pose.scale(width * 8, width * 8, 1);
+        pose.translate(-0.5, -0.5, -16.5 / 16.0);
+        CachedBuffers.partial(CBCBlockPartials.FUZE, com.cbcatfix.munitions.CbcatFixMunitions.ROCKET_BLOCK.get().defaultBlockState())
+            .light(light).renderInto(pose, buffers.getBuffer(RenderType.cutout()));
         pose.popPose();
     }
 }

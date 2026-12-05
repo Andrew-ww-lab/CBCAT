@@ -76,6 +76,7 @@
     "ShellLoadingRecipeMixin",
     "ShellLoadingProjectileMixin",
     "ShellLoadingPlacementMixin",
+    "ClusterShellPickMixin",
     "ShellLoadingDropsMixin"
   ],
   "client": [
@@ -93,6 +94,7 @@
     "CBCATJEIMixin",
     "MunitionItemTooltipMixin",
     "RocketItemTooltipMixin",
+    "FuzedRocketDetailsMixin",
     "FuzeSelectionHandlerMixin",
     "RocketSectionCrackMixin",
     "FuzedBlockEntityRendererMixin",

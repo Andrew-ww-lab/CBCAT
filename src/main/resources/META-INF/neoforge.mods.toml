@@ -6,7 +6,7 @@ issueTrackerURL = "https://github.com/Andrew-ww-lab/CBCAT/issues"
 [[mods]]
     modId = "cbcatfix"
     version = "${mod_version}"
-    displayName = "CBCAT Fix"
+    displayName = "${mod_name}"
     description = '''
 Rocket launcher progression, ammunition variants, loading assistance and compatibility
 fixes for Create Big Cannons: Advanced Technologies on Minecraft 1.21.1 NeoForge.

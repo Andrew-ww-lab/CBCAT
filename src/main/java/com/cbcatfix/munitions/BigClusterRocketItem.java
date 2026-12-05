@@ -13,6 +13,23 @@ public class BigClusterRocketItem extends HEMediumRocketItem {
     }
 
     @Override
+    public net.minecraft.network.chat.Component getName(ItemStack stack) {
+        var payload = stack.getOrDefault(rbasamoyai.createbigcannons.index.CBCDataComponents.PROJECTILE,
+            net.minecraft.world.item.component.ItemContainerContents.EMPTY).copyOne();
+        String type = payload.get(com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_PROJECTILE);
+        String label = switch (type == null ? "" : type) {
+            case "tooltip.cbc_at.ha_he" -> "HE";
+            case "tooltip.cbc_at.ha_hef" -> "HEF";
+            case com.cbcatfix.munitions.ClusterPayload.FLAK -> "Flak";
+            case "tooltip.cbc_at.ha_smoke" -> "Smoke";
+            default -> "";
+        };
+        return label.isEmpty() ? super.getName(stack) : net.minecraft.network.chat.Component.translatable(
+            "item.cbcatfix.cluster_rocket.variant", super.getName(stack),
+            net.minecraft.network.chat.Component.translatable("item.cbcatfix.cluster_payload." + label.toLowerCase(java.util.Locale.ROOT)));
+    }
+
+    @Override
     public AbstractMediumRocket<?> getAutocannonProjectile(ItemStack stack, Level level) {
         BigClusterRocketProjectile projectile = CbcatFixMunitions.BIG_CLUSTER_ROCKET_PROJECTILE.get().create(level);
         if (projectile != null) {

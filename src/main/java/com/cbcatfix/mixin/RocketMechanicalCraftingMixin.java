@@ -73,7 +73,7 @@ public abstract class RocketMechanicalCraftingMixin extends ShapedRecipe {
             if (expected.isEmpty() && !layout.contains(i)) return ItemStack.EMPTY;
             // Each occupied crafter supplies one item. The stack count belongs to its inventory.
             if (stack.is(fuel)) propellant++;
-            else if (ItemStack.isSameItem(stack, template)) charges++;
+            else if (cbcatfix$matchesCharge(stack, template)) charges++;
             else if (expected.isEmpty()) return ItemStack.EMPTY;
         }
         int capacity = RocketStackFactory.capacity(com.cbcatfix.rocket.RocketBalance.tierForRocketItem(result.getItem()));
@@ -125,12 +125,18 @@ public abstract class RocketMechanicalCraftingMixin extends ShapedRecipe {
     }
 
     @Unique
+    private static boolean cbcatfix$matchesCharge(ItemStack stack, ItemStack template) {
+        return ItemStack.isSameItem(stack, template) || (com.cbcatfix.munitions.ClusterPayload.isAssembly(template)
+            && com.cbcatfix.munitions.ClusterPayload.isAssembly(stack));
+    }
+
+    @Unique
     private static ItemStack cbcatfix$payload(CraftingInput input, ItemStack template) {
         ItemStack selected = ItemStack.EMPTY;
         var clusterFuzes = new java.util.ArrayList<ItemStack>();
         for (int slot = 0; slot < input.size(); slot++) {
             ItemStack stack = input.getItem(slot);
-            if (!ItemStack.isSameItem(stack, template)) continue;
+            if (!cbcatfix$matchesCharge(stack, template)) continue;
             if (com.cbcatfix.munitions.ClusterPayload.isAssembly(stack)) {
                 String type = stack.get(com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_PROJECTILE);
                 if (type == null || com.cbcatfix.munitions.ClusterPayload.part(type) == null) return ItemStack.EMPTY;

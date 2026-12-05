@@ -34,7 +34,12 @@ public abstract class ShellLoadingProjectileMixin {
         CompoundTag tag = original.nbt() == null ? new CompoundTag() : original.nbt();
         // CBCAT reads the cluster payload from the block entity's "components" field when firing.
         var ops = registries.createSerializationContext(NbtOps.INSTANCE);
-        tag.put("components", DataComponentPatch.CODEC.encodeStart(ops, stack.getComponentsPatch()).getOrThrow());
+        ItemStack stored = stack;
+        if (stack.getItem() instanceof com.cbcatfix.munitions.ClusterShellItem) {
+            stored = stack.transmuteCopy(com.dsvv.cbcat.registry.BlockRegister.CLUSTER_BLOCK.asItem());
+            stored.copyFrom(stack, com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_PROJECTILE);
+        }
+        tag.put("components", DataComponentPatch.CODEC.encodeStart(ops, stored.getComponentsPatch()).getOrThrow());
         BlockState state = backend == null ? original.state() : backend.withPropertiesOf(original.state());
         callback.setReturnValue(new StructureBlockInfo(pos, state, tag));
     }
@@ -54,10 +59,10 @@ public abstract class ShellLoadingProjectileMixin {
             ItemStack tracer = ItemStack.parseOptional(registries, tag.getCompound("Tracer"));
             if (!tracer.isEmpty()) shell.set(CBCDataComponents.TRACER, ItemContainerContents.fromItems(List.of(tracer)));
         }
-        callback.setReturnValue(ShellLoading.withMode(shell, mode));
+        callback.setReturnValue(com.cbcatfix.munitions.ClusterPayload.identify(ShellLoading.withMode(shell, mode)));
     }
 
-    @Inject(method = "getExtractedItem", at = @At("RETURN"))
+    @Inject(method = "getExtractedItem", at = @At("RETURN"), cancellable = true)
     private void cbcatfix$restoreClusterContents(StructureBlockInfo info, HolderLookup.Provider registries,
                                                 CallbackInfoReturnable<ItemStack> callback) {
         if (!(info.state().getBlock() instanceof com.dsvv.cbcat.cluster_munition.FuzedClusterProjectileBlock)) return;
@@ -70,6 +75,7 @@ public abstract class ShellLoadingProjectileMixin {
             stored.applyComponents(patch);
             stack.copyFrom(stored, com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_PROJECTILE,
                 com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_FUZES);
+            callback.setReturnValue(com.cbcatfix.munitions.ClusterPayload.identify(stack));
         });
     }
 
@@ -83,6 +89,6 @@ public abstract class ShellLoadingProjectileMixin {
         if (blockEntity instanceof BigCannonProjectileBlockEntity projectile) {
             shell.set(CBCDataComponents.TRACER, ItemContainerContents.fromItems(List.of(projectile.getTracer())));
         }
-        callback.setReturnValue(ShellLoading.withMode(shell, mode));
+        callback.setReturnValue(com.cbcatfix.munitions.ClusterPayload.identify(ShellLoading.withMode(shell, mode)));
     }
 }

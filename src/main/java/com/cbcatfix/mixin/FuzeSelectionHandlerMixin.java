@@ -55,6 +55,9 @@ public abstract class FuzeSelectionHandlerMixin {
                     ItemStack rocket = ((com.cbcatfix.rocket.MountedRocketStorage) breech).cbcatfix$rocketInSlot(selection.slot());
                     ItemStack fuze = rocket.getOrDefault(CBCDataComponents.FUZE, ItemContainerContents.EMPTY).copyOne();
                     ItemStack held = minecraft.player.getMainHandItem();
+                    var mounted = selection.mount();
+                    double axial = selection.hit().subtract(mounted.center()).dot(mounted.forward());
+                    if (cbcatfix$moduleHint(rocket, held, axial, mounted.center().add(base), mounted.facing(), RocketGeometry.stackBodyWidth(mounted.tier()))) return;
                     if ((held.getItem() instanceof FuzeItem && fuze.isEmpty()) || (held.isEmpty() && !fuze.isEmpty())) {
                         var mount = selection.mount();
                         Vec3 center = mount.nose().add(base).subtract(mount.forward().scale(1.0 / 16.0));
@@ -83,6 +86,13 @@ public abstract class FuzeSelectionHandlerMixin {
         }
 
         ItemStack held = minecraft.player.getMainHandItem();
+        var axis = RocketGeometry.horizontalFacing(root.state().getValue(RocketBlock.FACING));
+        var size = RocketBlock.tier(root.state());
+        boolean independent = root.blockEntity().isIndependent();
+        var body = RocketGeometry.bodyCenter(size, axis, target.slot(), independent);
+        double axial = target.localHit().subtract(body).dot(Vec3.atLowerCornerOf(axis.getNormal()));
+        if (cbcatfix$moduleHint(target.rocket(), held, axial, body.add(Vec3.atLowerCornerOf(root.pos())), axis,
+            RocketGeometry.stackBodyWidth(size))) return;
         ItemStack installedFuze = target.rocket().getOrDefault(
             CBCDataComponents.FUZE, ItemContainerContents.EMPTY
         ).copyOne();
@@ -111,5 +121,22 @@ public abstract class FuzeSelectionHandlerMixin {
             .clearTextures()
             .disableLineNormals()
             .lineWidth(1.0f / 32.0f);
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private boolean cbcatfix$moduleHint(ItemStack rocket, ItemStack held, double axial, Vec3 center, Direction facing, double width) {
+        boolean installed = !com.cbcatfix.rocket.RocketControlModule.installed(rocket).isEmpty();
+        boolean installing = !installed && held.is(com.cbcatfix.munitions.CbcatFixMunitions.ROCKET_CONTROL_MODULE.get());
+        boolean removing = installed && (held.isEmpty() || com.simibubi.create.AllItems.WRENCH.isIn(held))
+            && com.cbcatfix.rocket.RocketControlModule.hitsBand(axial);
+        if (!installing && !removing) return false;
+        double radius = width / 2 + 1.0 / 128;
+        var outline = new AABB(center, center).inflate(
+            facing.getAxis() == Direction.Axis.X ? 1.0 / 32 : radius,
+            facing.getAxis() == Direction.Axis.Y ? 1.0 / 32 : radius,
+            facing.getAxis() == Direction.Axis.Z ? 1.0 / 32 : radius);
+        Outliner.getInstance().showAABB(bbOutlineSlot, outline).colored(0x55ff55)
+            .clearTextures().disableLineNormals().lineWidth(1.0f / 32);
+        return true;
     }
 }

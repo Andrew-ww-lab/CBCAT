@@ -2,7 +2,8 @@
   "parent": "createbigcannons:block/projectile_block",
   "textures": {
     "shell": "cbcatfix:block/projectile/heat_shell",
-    "particle": "#shell"
+    "particle": "#shell",
+    "bottom": "cbcatfix:block/projectile/heat_shell_bottom"
   },
   "elements": [
     {
@@ -64,12 +65,12 @@
         },
         "down": {
           "uv": [
-            0,
-            8,
-            5,
+            3,
+            3,
+            13,
             13
           ],
-          "texture": "#shell"
+          "texture": "#bottom"
         }
       }
     }

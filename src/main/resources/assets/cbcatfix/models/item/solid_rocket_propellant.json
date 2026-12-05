@@ -1,3 +1,6 @@
 {
-  "parent": "cbcatfix:item/medium_rocket_propellant"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "cbcatfix:item/solid_rocket_propellant"
+  }
 }

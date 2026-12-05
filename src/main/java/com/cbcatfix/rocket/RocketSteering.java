@@ -36,15 +36,19 @@ public final class RocketSteering {
         RocketFlightState state = payload.cbcatfix$flightState();
         if (!state.hasClearedLauncher()
             || !state.controlModule.is(com.cbcatfix.munitions.CbcatFixMunitions.ROCKET_CONTROL_MODULE.get())) return;
-        Vec3 aim = com.cbcatfix.compat.RadarModuleTarget.aimPoint(rocket, state.controlModule);
-        if (aim == null) {
+        Vec3 desired;
+        if (state.controlModule.has(RocketComponents.COMPUTER_BINDING.get())) {
+            desired = computerDirection(rocket, state.controlModule.get(RocketComponents.COMPUTER_BINDING.get()));
+        } else {
+            var aim = net.neoforged.fml.ModList.get().isLoaded("create_radar")
+                ? com.cbcatfix.compat.RadarModuleTarget.aimPoint(rocket, state.controlModule) : null;
+            desired = aim == null ? null : aim.subtract(rocket.position()).normalize();
+        }
+        if (desired == null || desired.lengthSqr() < 1.0e-8) {
             state.angularSpeed = 0;
             return;
         }
-        Vec3 toAim = aim.subtract(rocket.position());
-        if (toAim.lengthSqr() < 1.0e-8) return;
         Vec3 current = RocketFlightEffects.forward(rocket);
-        Vec3 desired = toAim.normalize();
         double angle = Math.acos(Math.clamp(current.dot(desired), -1.0, 1.0));
         double speed = rocket.getDeltaMovement().length();
         double inertia = Math.sqrt(state.flightMass(rocket) * Math.max(0.25, speed));
@@ -62,6 +66,26 @@ public final class RocketSteering {
         // Do not erase inherited crossflow when the seeker changes attitude.
         rocket.setDeltaMovement(rocket.getDeltaMovement().scale(1.0 - loss));
         RocketFlightEffects.setForward(rocket, steered);
+    }
+
+    private static Vec3 computerDirection(AbstractCannonProjectile rocket, net.minecraft.core.GlobalPos binding) {
+        var level = rocket.level();
+        if (!level.dimension().equals(binding.dimension()) || !level.hasChunkAt(binding.pos())) return null;
+        var block = level.getBlockState(binding.pos());
+        if (!RocketControlModule.COMPUTER.equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block.getBlock()))) return null;
+        int strongest = 0;
+        net.minecraft.core.Direction selected = null;
+        for (var face : net.minecraft.core.Direction.values()) {
+            // Minecraft queries from the neighbour; the graph names the computer's outward face.
+            int strength = block.getSignal(level, binding.pos(), face.getOpposite());
+            if (strength > strongest) {
+                strongest = strength;
+                selected = face;
+            } else if (strength == strongest) {
+                selected = null;
+            }
+        }
+        return selected == null ? null : Vec3.atLowerCornerOf(selected.getNormal());
     }
 
     // Class turn rates from the previous guidance implementation, in degrees per tick.

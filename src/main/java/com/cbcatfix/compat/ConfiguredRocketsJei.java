@@ -72,24 +72,26 @@ final class ConfiguredRocketsJei {
             ItemStack result = recipe.getResultItem(level.registryAccess());
             if (!isConfiguredRocket(result)) continue;
             ItemStack charge = result.get(CBCDataComponents.PROJECTILE).copyOne();
-            if (ClusterPayload.isAssembly(charge)) {
-                // The recipe accepts prepared clusters. The unconfigured shell in the recipe template is only an ID.
-                charge = ClusterPayload.catalogShells().stream().filter(ClusterPayload::isAssembly).findFirst().orElse(ItemStack.EMPTY);
+            var charges = ClusterPayload.isAssembly(charge) ? ClusterPayload.catalogShells().stream()
+                .filter(stack -> com.cbcatfix.munitions.loading.ShellLoading.mode(stack).isEmpty()).toList() : java.util.List.of(charge);
+            for (var prepared : charges) {
+                var exampleId = charges.size() == 1 ? holder.id() : holder.id().withSuffix("/" +
+                    net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(prepared.getItem()).getPath());
+                int maxPropellant = RocketStackFactory.maxPropellant(RocketBalance.tierForRocketItem(result.getItem()));
+                int minimum = RocketStackFactory.MIN_PROPELLANT;
+                int maxCharges = RocketStackFactory.MAX_CHARGES;
+                var example = example(level, exampleId, recipe, prepared, RocketStackFactory.MIN_CHARGES, minimum);
+                if (example == null) continue;
+                examples.add(example);
+                if (!replaced.contains(holder)) replaced.add(holder);
+                example = example(level, exampleId, recipe, prepared, maxCharges, minimum);
+                if (example != null) examples.add(example);
+                example = example(level, exampleId, recipe, prepared, RocketStackFactory.MIN_CHARGES, maxPropellant);
+                if (example != null) examples.add(example);
+                // Demonstrate that trading one fuel slot for a charge still fits at the limit.
+                example = example(level, exampleId, recipe, prepared, RocketStackFactory.MIN_CHARGES + 1, maxPropellant - 1);
+                if (example != null) examples.add(example);
             }
-            int maxPropellant = RocketStackFactory.maxPropellant(RocketBalance.tierForRocketItem(result.getItem()));
-            int minimum = RocketStackFactory.MIN_PROPELLANT;
-            int maxCharges = RocketStackFactory.MAX_CHARGES;
-            var example = example(level, holder.id(), recipe, charge, RocketStackFactory.MIN_CHARGES, minimum);
-            if (example == null) continue;
-            examples.add(example);
-            replaced.add(holder);
-            example = example(level, holder.id(), recipe, charge, maxCharges, minimum);
-            if (example != null) examples.add(example);
-            example = example(level, holder.id(), recipe, charge, RocketStackFactory.MIN_CHARGES, maxPropellant);
-            if (example != null) examples.add(example);
-            // Demonstrate that trading one fuel slot for a charge still fits at the limit.
-            example = example(level, holder.id(), recipe, charge, RocketStackFactory.MIN_CHARGES + 1, maxPropellant - 1);
-            if (example != null) examples.add(example);
         }
         manager.addRecipes(CATEGORY, examples);
         manager.hideRecipes(CATEGORY, replaced);

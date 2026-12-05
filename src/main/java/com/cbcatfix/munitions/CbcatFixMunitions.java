@@ -214,6 +214,7 @@ public class CbcatFixMunitions {
         ITEMS.addAlias(oldHesh, replacement);
         ENTITY_TYPES.addAlias(oldHesh, replacement);
         com.cbcatfix.rocket.LauncherModules.register(modEventBus);
+        ClusterPayload.registerItems();
         registerRocketVariants(modEventBus);
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);

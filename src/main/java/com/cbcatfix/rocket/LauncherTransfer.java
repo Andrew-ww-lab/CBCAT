@@ -44,7 +44,7 @@ public final class LauncherTransfer implements AutoCloseable {
         } catch (ClassNotFoundException e) {
             throw new IllegalStateException("Sable launcher transfer API is unavailable", e);
         }
-        com.cbcatfix.CbcatFix.LOGGER.info("[CBCAT Fix] Launcher inventory transfer hooks loaded (Sable/Create).");
+        com.cbcatfix.CbcatFix.LOGGER.info("Launcher inventory transfer hooks loaded (Sable/Create).");
     }
 
     public static boolean isLauncher(BlockEntity be) {

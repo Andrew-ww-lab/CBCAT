@@ -77,10 +77,10 @@ public final class MountedRocketInteraction {
         ItemStack edited = rocket.copyWithCount(1);
         ItemStack fuze = rbasamoyai.createbigcannons.munitions.big_cannon.FuzedProjectileBlock.getFuzeFromItemStack(rocket);
         ItemStack tracer = rbasamoyai.createbigcannons.munitions.big_cannon.ProjectileBlock.getTracerFromItemStack(rocket);
-        boolean nose = selection.hit().subtract(selection.mount().center()).dot(selection.mount().forward())
-            > selection.mount().length() * 0.5 - 0.125;
+        double axial = selection.hit().subtract(selection.mount().center()).dot(selection.mount().forward());
+        boolean nose = axial > selection.mount().length() * 0.5 - 0.125;
         boolean client = player.level().isClientSide();
-        if (!nose && (owner == null ? LauncherAccess.canTransfer(breech)
+        if (!nose && (!held.isEmpty() || RocketControlModule.hitsBand(axial)) && (owner == null ? LauncherAccess.canTransfer(breech)
                 : !owner.disassembled && owner.entity != null && owner.entity.isAlive()
                     && owner.entity.getContraption() == owner && owner.presentBlockEntities.get(breech.getBlockPos()) == breech
                     && !LauncherTransfer.isLocked(player.level(), owner.entity.blockPosition()))

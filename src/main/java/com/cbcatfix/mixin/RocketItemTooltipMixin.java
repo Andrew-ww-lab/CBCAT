@@ -36,13 +36,22 @@ public class RocketItemTooltipMixin {
             && "tooltip.cbc_at.rocket.fuel".equals(translated.getKey()));
 
         var profile = AmmunitionDescriptions.rocketProfile(stack);
-        var description = ItemDescription.create("tooltip.cbcatfix.rocket." + profile + ".tooltip", CBCTooltip.getPalette());
-        if (description != null) tooltip.addAll(description.getCurrentLines());
-
+        String action = switch (profile) {
+            case "cluster" -> "opening";
+            case "ap" -> "impact";
+            default -> "detonation";
+        };
+        ItemStack payload = stack.getOrDefault(CBCDataComponents.PROJECTILE, ItemContainerContents.EMPTY).copyOne();
+        var builder = new ItemDescription.Builder(CBCTooltip.getPalette())
+            .addSummary(Component.translatable("tooltip.cbcatfix.ammo.summary." + profile).getString())
+            .addBehaviour(Component.translatable("tooltip.cbcatfix.ammo.action." + action).getString(),
+                Component.translatable("tooltip.cbcatfix.rocket." + profile + ".tooltip.summary").getString())
+            .addAction(Component.translatable("tooltip.cbcatfix.rocket.loadout").getString(),
+                Component.translatable("tooltip.cbcatfix.rocket.charge_count").getString() + " " + payload.getCount());
+        tooltip.addAll(builder.build().getCurrentLines());
+        if (net.minecraft.client.gui.screens.Screen.hasShiftDown() || !net.minecraft.client.gui.screens.Screen.hasControlDown()) return;
         Integer fuel = stack.get(RocketComponents.PROPELLANT.get());
         if (fuel != null) cbcatfix$addSpecification(tooltip, "tooltip.cbcatfix.rocket.propellant", Component.literal(fuel.toString()));
-        ItemStack payload = stack.getOrDefault(CBCDataComponents.PROJECTILE, ItemContainerContents.EMPTY).copyOne();
-        cbcatfix$addSpecification(tooltip, "tooltip.cbcatfix.rocket.charge_count", Component.literal(Integer.toString(payload.getCount())));
         ItemStack fuze = stack.getOrDefault(CBCDataComponents.FUZE, ItemContainerContents.EMPTY).copyOne();
         if (!fuze.isEmpty()
             && !(stack.getItem() instanceof com.dsvv.cbcat.cannon.rocketpod.munitions.AbstractFuzedRocketItem)
