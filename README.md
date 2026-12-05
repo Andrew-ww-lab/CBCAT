@@ -6,7 +6,7 @@ Build a rocket workshop with Create. Assemble rockets in Mechanical Crafters, st
 
 ## From the workshop to the launcher
 
-Start with a small steel pod and a matching rocket. The placement preview shows which tube will receive the rocket. Once the launcher is assembled, a Mechanical Arm can feed it through the breech. Each tube keeps the rocket you put into it, including its fuze and installed control module.
+Start with a small steel pod and a matching rocket. The placement preview shows which tube will receive the rocket. Select a rocket pile as the Mechanical Arm’s pickup point and the breech as its deposit point. The arm takes the last rocket placed on the pile and can load the pod while it is assembled. Each tube keeps the rocket you put into it, including its fuze and installed control module.
 
 | Rocket size | Rockets in a ground stack | Available payloads |
 | --- | ---: | --- |

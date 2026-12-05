@@ -37,6 +37,7 @@ public final class RocketArmPoint extends DepositOnlyArmInteractionPoint {
                     return new RocketArmPoint(this, level, pos, state);
                 }
             });
+        types.register("rocket_pile", RocketPileArmPoint.Type::new);
         types.register(bus);
     }
 
