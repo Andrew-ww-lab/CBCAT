@@ -16,12 +16,11 @@ tasks.register('verifyLocalDependencies') {
     description = 'Verify SHA-512 of local compile inputs and the selected integration profile.'
     doLast {
         def manifest = new groovy.json.JsonSlurper().parse(file('libs/dependencies.json'))
-        def optionalRuntime = ['create-aeronautics-bundled-', 'arcon-', 'create_kaboom-', 'CreateRadiologistics-']
+        def optionalRuntime = ['create-aeronautics-bundled-', 'arcon-', 'create_kaboom-']
         manifest.local_dependencies.each { entry ->
             boolean needed = !optionalRuntime.any { entry.file.startsWith(it) }
             needed |= entry.file.startsWith('create-aeronautics-bundled-') && integrationProfile != 'base'
             needed |= entry.file.startsWith('arcon-') && integrationProfile in ['arcon', 'full']
-            needed |= entry.file.startsWith('CreateRadiologistics-') && integrationProfile == 'full'
             if (!needed) return
             def jar = file("libs/${entry.file}")
             if (!jar.isFile()) throw new GradleException("Missing local dependency: ${jar.name}; see libs/dependencies.json")
@@ -97,6 +96,7 @@ dependencies {
     compileOnly("maven.modrinth:jade:15.10.6+neoforge")
     
 
+    compileOnly name: 'CreateRadiologistics-1.1.4'
     compileOnly name: 'create_radar-5.1.3-nightly-1.21.1'
     compileOnly name: 'jei-1.21.1-neoforge-19.27.0.340'
     // Explicit development integrations: never ingest old builds or arbitrary libs/*.jar.

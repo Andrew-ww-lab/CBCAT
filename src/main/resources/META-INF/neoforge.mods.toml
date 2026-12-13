@@ -13,7 +13,7 @@ fixes for Create Big Cannons: Advanced Technologies on Minecraft 1.21.1 NeoForge
 
 Includes optional Sable, Radars, Jade and JEI integrations.
     '''
-    logoFile = ""
+    logoFile = "art-logo.png"
     authors = "${mod_authors}"
     credits = ""
 

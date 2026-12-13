@@ -17,7 +17,6 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import rbasamoyai.createbigcannons.index.CBCBlocks;
 import rbasamoyai.createbigcannons.index.CBCDataComponents;
@@ -25,11 +24,17 @@ import rbasamoyai.createbigcannons.index.CBCItems;
 
 /** Builds the CBCAT creative catalog after native and add-on entries are available. */
 public final class AmmunitionCatalog {
+    private static final ResourceLocation OLD_GUIDED_FUZE = ResourceLocation.parse("create_radar:guided_fuze");
+
+    public static boolean isOldGuidedFuze(ItemStack stack) {
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(OLD_GUIDED_FUZE);
+    }
+
     private AmmunitionCatalog() {}
 
     public static void populate(BuildCreativeModeTabContentsEvent event) {
         Stream.concat(event.getParentEntries().stream(), event.getSearchEntries().stream())
-            .filter(LegacySmallLaunchers::isLegacy).distinct().toList()
+            .filter(stack -> LegacySmallLaunchers.isLegacy(stack) || isOldGuidedFuze(stack)).distinct().toList()
             .forEach(stack -> event.remove(stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
         if (event.getTab() != TabRegister.SIMPLE_TAB.get()) return;
         var vis = CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS;
@@ -60,11 +65,6 @@ public final class AmmunitionCatalog {
         ordered.add(CbcatFixMunitions.SOLID_ROCKET_PROPELLANT.get().getDefaultInstance());
         if (com.cbcatfix.rocket.RocketControlModule.integrationAvailable())
             ordered.add(CbcatFixMunitions.ROCKET_CONTROL_MODULE.get().getDefaultInstance());
-        if (ModList.get().isLoaded("create_radar")) {
-            var guidedFuze = ResourceLocation.fromNamespaceAndPath("create_radar", "guided_fuze");
-            BuiltInRegistries.ITEM.getOptional(guidedFuze)
-                .ifPresent(item -> ordered.add(item.getDefaultInstance()));
-        }
         var shells = new ArrayList<ItemStack>();
         shells.add(CbcatFixMunitions.HEAVY_HE_SHELL_ITEM.get().getDefaultInstance());
         shells.add(CbcatFixMunitions.HEAT_SHELL_ITEM.get().getDefaultInstance());

@@ -221,7 +221,9 @@ tasks.register('generateRocketStackModels') {
         }
         fileTree(assets).matching { include '**/models/item/*rocket*.json' }.each { source ->
             def variant = readModel(source)
-            if (bodies.containsKey(variant.parent)) {
+            // A geometry template can itself inherit another template (large_rocket_skin).
+            // Its folded elements were already written above; only remap variant wrappers here.
+            if (!variant.containsKey('elements') && bodies.containsKey(variant.parent)) {
                 variant.parent = bodies[variant.parent]
                 if (variant.children?.body) variant.children.body.parent = variant.parent
                 writeModel(source.name.replaceFirst(/(_item)?\.json$/, ''), variant)

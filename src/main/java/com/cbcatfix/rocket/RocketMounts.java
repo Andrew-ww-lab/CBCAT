@@ -103,9 +103,7 @@ public final class RocketMounts {
         double length = RocketGeometry.bodyLength(tier);
         Vec3 center = new Vec3(0.5, 0.5, 0.5).add(right.scale(across)).add(up.scale(vertical))
             .add(forward.scale((length - 1.0) * 0.5));
-        boolean foldedFins = side > 0 || tier == RocketBalance.Tier.SMALL;
-        double width = foldedFins ? RocketGeometry.stackBodyWidth(tier) : RocketGeometry.bodyWidth(tier);
-        return new Transform(center, forward, facing, tier, length, width, foldedFins);
+        return new Transform(center, forward, facing, tier, length, RocketGeometry.stackBodyWidth(tier), true);
     }
 
     public record Transform(Vec3 center, Vec3 forward, Direction facing, RocketBalance.Tier tier,

@@ -26,7 +26,7 @@ Smoke rockets lay down cover. Flak is available for all three rocket sizes and f
 
 ## Optional controls
 
-Fit a removable Rocket Control Module to choose an external controller. With **Create: Radars**, bind it to a Network Controller to use the selected contact. With **Create: Radiologistics**, bind it to a Main Computer and use its Redstone Output nodes to select a flight direction. The program stays on the computer, so you can edit it after installing the module.
+Fit a removable Rocket Control Module to choose an external controller. With **Create: Radars**, bind it to a Network Controller to use the selected contact. With **Create: Radiologistics**, right-click the module in the air to tune its radio receiver (channels 0–255). You can also use a module or a rocket containing one on the Main Computer to open the receiver. On the computer, trigger an Antenna Output on the same channel with one of four messages: `up`, `down`, `right`, or `left`. Each command turns relative to the rocket as seen from behind it. Reopen the receiver to check reception at your position. Tuning a module replaces its previous controller binding.
 
 ## Installation
 

@@ -24,8 +24,7 @@ public class RocketBlockEntityRenderer extends SafeBlockEntityRenderer<RocketBlo
         boolean independent = blockEntity.isIndependent();
         for (int slot = 0; slot < rockets.size(); slot++) {
             var center = RocketGeometry.bodyCenter(tier, facing, slot, independent);
-            RocketModelRenderer.render(itemRenderer, rockets.get(slot), tier, facing, center, state, pose, buffers, light,
-                !independent);
+            RocketModelRenderer.render(itemRenderer, rockets.get(slot), tier, facing, center, state, pose, buffers, light);
         }
     }
 

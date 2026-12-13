@@ -37,7 +37,11 @@ public final class RocketSteering {
         if (!state.hasClearedLauncher()
             || !state.controlModule.is(com.cbcatfix.munitions.CbcatFixMunitions.ROCKET_CONTROL_MODULE.get())) return;
         Vec3 desired;
-        if (state.controlModule.has(RocketComponents.COMPUTER_BINDING.get())) {
+        Integer channel = state.controlModule.get(RocketComponents.RADIO_CHANNEL.get());
+        if (channel != null) {
+            var command = ModuleRadio.command(ModuleRadio.receive(rocket.level(), rocket.blockPosition(), channel));
+            desired = command == null ? null : command.direction(rocket.getXRot(), rocket.getYRot());
+        } else if (state.controlModule.has(RocketComponents.COMPUTER_BINDING.get())) {
             desired = computerDirection(rocket, state.controlModule.get(RocketComponents.COMPUTER_BINDING.get()));
         } else {
             var aim = net.neoforged.fml.ModList.get().isLoaded("create_radar")

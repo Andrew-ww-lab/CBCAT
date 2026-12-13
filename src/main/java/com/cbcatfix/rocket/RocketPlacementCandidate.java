@@ -53,6 +53,6 @@ public record RocketPlacementCandidate(BlockPos origin, BlockState state, Rocket
         if (RocketBalance.tierForRocketItem(held.getItem()) != tier || !root.blockEntity().canAddRocket(held)) return null;
         Direction facing = RocketGeometry.horizontalFacing(root.state().getValue(RocketBlock.FACING));
         return new RocketPlacementCandidate(root.pos(), root.state(), tier, facing,
-            RocketGeometry.bodyCenter(tier, facing, root.blockEntity().getRockets().size(), root.blockEntity().isIndependent()), true);
+            RocketGeometry.bodyCenter(tier, facing, root.blockEntity().getRockets().size(), root.blockEntity().isIndependent()), false);
     }
 }

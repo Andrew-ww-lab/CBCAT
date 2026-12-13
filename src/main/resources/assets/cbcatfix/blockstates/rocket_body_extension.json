@@ -2,7 +2,7 @@
   "multipart": [
     {
       "apply": {
-        "model": "minecraft:block/air"
+        "model": "cbcatfix:block/rocket"
       }
     }
   ]

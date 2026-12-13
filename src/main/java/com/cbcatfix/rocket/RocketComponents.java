@@ -29,5 +29,9 @@ public final class RocketComponents {
         COMPONENTS.register("propellant_count", () -> DataComponentType.<Integer>builder()
             .persistent(Codec.intRange(1, 7)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> RADIO_CHANNEL =
+        COMPONENTS.register("radio_channel", () -> DataComponentType.<Integer>builder()
+            .persistent(Codec.intRange(0, 255)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+
     private RocketComponents() {}
 }

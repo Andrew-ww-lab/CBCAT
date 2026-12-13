@@ -32,24 +32,47 @@ public final class RocketControlModule extends Item {
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide()));
         if (level.isClientSide()) return;
+        if (computer) {
+            RadioMenu.open(event.getEntity(), event.getHand());
+            return;
+        }
         var binding = GlobalPos.of(level.dimension(), pos);
-        var selected = computer ? RocketComponents.COMPUTER_BINDING.get() : RocketComponents.BINDING.get();
-        var previous = computer ? RocketComponents.BINDING.get() : RocketComponents.COMPUTER_BINDING.get();
-        if (!binding.equals(module.get(selected)) || module.has(previous)) {
+        var selected = RocketComponents.BINDING.get();
+        var previous = RocketComponents.COMPUTER_BINDING.get();
+        if (!binding.equals(module.get(selected)) || module.has(previous) || module.has(RocketComponents.RADIO_CHANNEL.get())) {
+            module.remove(RocketComponents.RADIO_CHANNEL.get());
             module.remove(previous);
             module.set(selected, binding);
-            ItemStack result = standalone ? module : held.copyWithCount(1);
-            if (!standalone) result.set(RocketComponents.SOCKET.get(), ItemContainerContents.fromItems(List.of(module)));
-            if (held.getCount() == 1) event.getEntity().setItemInHand(event.getHand(), result);
-            else {
-                held.shrink(1);
-                if (!event.getEntity().addItem(result)) event.getEntity().drop(result, false);
-            }
+            store(event.getEntity(), event.getHand(), module);
         }
         event.getEntity().displayClientMessage(bindingLabel(module), true);
     }
 
+    static void store(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand, ItemStack module) {
+        ItemStack held = player.getItemInHand(hand);
+        ItemStack result = module;
+        if (!held.is(CbcatFixMunitions.ROCKET_CONTROL_MODULE.get())) {
+            result = held.copyWithCount(1);
+            result.set(RocketComponents.SOCKET.get(), ItemContainerContents.fromItems(List.of(module)));
+        }
+        if (held.getCount() == 1) player.setItemInHand(hand, result);
+        else {
+            held.shrink(1);
+            if (!player.addItem(result)) player.drop(result, false);
+        }
+    }
+
+    @Override
+    public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level level,
+            net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+        if (!ModList.get().isLoaded("radiologistics") || !player.mayBuild()) return super.use(level, player, hand);
+        if (!level.isClientSide()) RadioMenu.open(player, hand);
+        return net.minecraft.world.InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide());
+    }
+
     public static net.minecraft.network.chat.MutableComponent bindingLabel(ItemStack module) {
+        Integer channel = module.get(RocketComponents.RADIO_CHANNEL.get());
+        if (channel != null) return Component.translatable("tooltip.cbcatfix.control_module.radio", channel);
         boolean computer = module.has(RocketComponents.COMPUTER_BINDING.get());
         var binding = module.get(computer ? RocketComponents.COMPUTER_BINDING.get() : RocketComponents.BINDING.get());
         if (binding == null) return Component.translatable("tooltip.cbcatfix.control_module.unlinked");
