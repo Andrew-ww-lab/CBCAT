@@ -1,5 +1,6 @@
 package com.cbcatfix.rocket;
 
+import com.cbcatfix.rocket.RocketAttachmentZones.Part;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,6 +30,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import rbasamoyai.createbigcannons.munitions.big_cannon.FuzedProjectileBlock;
+import rbasamoyai.createbigcannons.munitions.fuzes.FuzeItem;
 
 import java.util.List;
 
@@ -110,19 +112,26 @@ public class RocketBlock extends FuzedProjectileBlock<RocketBlockEntity, RocketB
             return ItemInteractionResult.sidedSuccess(level.isClientSide());
         }
         if (level.getBlockEntity(pos) instanceof RocketBlockEntity rocketBlockEntity) {
-            int slot = selectedSlot(level, state, pos, hit, player, rocketBlockEntity);
-            rocketBlockEntity.selectRocket(slot);
+            var target = RocketTargetResolver.resolveInteraction(level, hit, player).orElse(null);
+            if (target == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            rocketBlockEntity.selectRocket(target.slot());
             try {
-                Direction facing = RocketGeometry.horizontalFacing(state.getValue(FACING));
-                var center = RocketGeometry.bodyCenter(tier(state), facing, slot, rocketBlockEntity.isIndependent());
-                var hitOffset = hit.getLocation().subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(pos)).subtract(center);
-                double axial = hitOffset.dot(net.minecraft.world.phys.Vec3.atLowerCornerOf(facing.getNormal()));
-                boolean body = axial <= RocketGeometry.bodyLength(tier(state)) * 0.5 - 0.125;
-                if (body && (!held.isEmpty() || RocketControlModule.hitsBand(axial)) && hand == InteractionHand.MAIN_HAND
-                    && RocketControlModule.interact(rocketBlockEntity.getSelectedRocket(), held, player)) {
+                var zones = target.attachmentZones();
+                var part = zones.at(target.localHit());
+                if (held.getItem() instanceof FuzeItem) {
+                    if (part != Part.FUZE || !rocketBlockEntity.getFuze().isEmpty()
+                        || hand != InteractionHand.MAIN_HAND || !player.mayBuild() || player.isShiftKeyDown()) {
+                        return ItemInteractionResult.CONSUME;
+                    }
+                    // Route side hits within the yellow zone through CBC's native front-face interaction.
+                    return super.useItemOn(held, state, level, pos, player, hand, hit.withDirection(zones.facing()));
+                }
+                if (part == Part.MODULE && !held.isEmpty() && hand == InteractionHand.MAIN_HAND
+                    && RocketControlModule.interact(target.rocket(), held, player)) {
                     if (!level.isClientSide()) rocketBlockEntity.setChangedAndSync();
                     return ItemInteractionResult.sidedSuccess(level.isClientSide());
                 }
+                if (held.getItem() instanceof RocketControlModule) return ItemInteractionResult.CONSUME;
                 return super.useItemOn(held, state, level, pos, player, hand, hit);
             } finally {
                 rocketBlockEntity.clearSelection();
@@ -140,20 +149,22 @@ public class RocketBlock extends FuzedProjectileBlock<RocketBlockEntity, RocketB
         BlockHitResult hit
     ) {
         if (level.getBlockEntity(pos) instanceof RocketBlockEntity rocketBlockEntity) {
-            int slot = selectedSlot(level, state, pos, hit, player, rocketBlockEntity);
+            var target = RocketTargetResolver.resolveInteraction(level, hit, player).orElse(null);
+            if (target == null) return InteractionResult.PASS;
+            int slot = target.slot();
             rocketBlockEntity.selectRocket(slot);
-            InteractionResult inherited;
+            InteractionResult inherited = InteractionResult.PASS;
             try {
-                var facing = RocketGeometry.horizontalFacing(state.getValue(FACING));
-                var center = RocketGeometry.bodyCenter(tier(state), facing, slot, rocketBlockEntity.isIndependent());
-                double axial = hit.getLocation().subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(pos)).subtract(center)
-                    .dot(net.minecraft.world.phys.Vec3.atLowerCornerOf(facing.getNormal()));
-                if (player.getMainHandItem().isEmpty() && RocketControlModule.hitsBand(axial)
-                    && RocketControlModule.interact(rocketBlockEntity.getSelectedRocket(), ItemStack.EMPTY, player)) {
+                var zones = target.attachmentZones();
+                var part = zones.at(target.localHit());
+                if (player.getMainHandItem().isEmpty() && part == Part.MODULE
+                    && RocketControlModule.interact(target.rocket(), ItemStack.EMPTY, player)) {
                     if (!level.isClientSide()) rocketBlockEntity.setChangedAndSync();
                     return InteractionResult.sidedSuccess(level.isClientSide());
                 }
-                inherited = super.useWithoutItem(state, level, pos, player, hit);
+                if (part == Part.FUZE || !rocketBlockEntity.getTracer().isEmpty()) {
+                    inherited = super.useWithoutItem(state, level, pos, player, hit.withDirection(zones.facing()));
+                }
             } finally {
                 rocketBlockEntity.clearSelection();
             }
@@ -306,23 +317,5 @@ public class RocketBlock extends FuzedProjectileBlock<RocketBlockEntity, RocketB
             RocketFootprint.remove(level, pos, state.getValue(FACING), tier(state));
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
-    }
-
-    private static int selectedSlot(
-        Level level,
-        BlockState state,
-        BlockPos pos,
-        BlockHitResult hit,
-        Player player,
-        RocketBlockEntity blockEntity
-    ) {
-        return RocketTargetResolver.resolveInteraction(level, hit, player)
-            .filter(target -> target.root().pos().equals(pos))
-            .map(RocketTargetResolver.Target::slot)
-            .orElseGet(() -> RocketGeometry.closestSlot(
-                tier(state), RocketGeometry.horizontalFacing(state.getValue(FACING)),
-                blockEntity.getRockets(),
-                hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ())
-            ));
     }
 }

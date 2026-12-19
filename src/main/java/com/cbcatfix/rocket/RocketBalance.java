@@ -35,9 +35,8 @@ public final class RocketBalance {
         payloadAccess.cbcatfix$configureFlight(maxSpeed(rocketStack));
         payloadAccess.cbcatfix$configureDurability(maximumDurability(rocketStack));
 
-        var loadout = state.propellantCount > 0
-            ? RocketLoadout.of(tierForRocketItem(rocketStack.getItem()), payloadCount, state.propellantCount) : null;
-        int fuel = loadout == null ? RocketStackFactory.getFuelTicks(rocketStack) : loadout.fuelTicks();
+        Motor motor = motor(rocketStack);
+        int fuel = motor.fuelTicks();
         payloadAccess.cbcatfix$setPoweredFlightTicks(fuel);
         if (projectile instanceof com.dsvv.cbcat.cannon.rocketpod.munitions.AbstractRocket<?> smallRocket) {
             smallRocket.setFuel(Math.min(fuel, 127));
@@ -45,14 +44,28 @@ public final class RocketBalance {
             mediumRocket.setFuel(Math.min(fuel, 127));
         }
 
-        // CBC uses projectile mass for impacts. Loadout weight only changes motor response.
+        // Keep CBC impact mass and steering inertia separate from loadout weight.
         float legacyScale = legacyPayloadScale(payloadCount);
         projectile.setProjectileMass(projectile.getProjectileMass() * legacyScale);
         state.launchMass = projectile.getProjectileMass();
-        state.motorMassScale = loadout == null ? legacyScale : loadout.responseMultiplier();
+        state.motorMassScale = motor.massScale();
+        state.loadoutMass = motor.loadoutMass();
         AbstractCannonProjectileAccess damageAccess = (AbstractCannonProjectileAccess) projectile;
         damageAccess.cbcatfix$setDamage(damageAccess.cbcatfix$getDamage() * payloadScale(payloadAccess)
             * CbcatFixConfig.value(CbcatFixConfig.ROCKET_DAMAGE_MULTIPLIER).floatValue());
+    }
+
+    record Motor(int fuelTicks, double massScale, double loadoutMass) {}
+
+    /** Resolve the same motor for a stored round and for a newly spawned projectile. */
+    static Motor motor(ItemStack stack) {
+        if (stack.getOrDefault(RocketComponents.PROPELLANT.get(), 0) > 0) {
+            var loadout = RocketLoadout.of(stack);
+            return new Motor(loadout.fuelTicks(), loadout.responseMultiplier(), loadout.mass());
+        }
+        int charges = stack.getOrDefault(CBCDataComponents.PROJECTILE, ItemContainerContents.EMPTY).copyOne().getCount();
+        return new Motor(RocketStackFactory.getFuelTicks(stack), legacyPayloadScale(charges),
+            RocketLoadout.launchMass(tierForRocketItem(stack.getItem()), charges, 0));
     }
 
     public static float payloadScale(RocketPayloadAccess rocket) {

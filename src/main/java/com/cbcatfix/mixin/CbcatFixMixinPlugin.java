@@ -10,15 +10,10 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 /** Gate optional targets before Mixin resolves their classes, as CBC does for its integrations. */
 public final class CbcatFixMixinPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target, String mixin) {
-        if (mixin.endsWith("RadarDirectLauncherAimMixin")) {
-            var radar = LoadingModList.get().getModFileById("create_radar");
-            String resource = "com/happysg/radar/compat/cbc/DirectCbcMountMotion";
-            return radar != null && java.nio.file.Files.exists(radar.getFile()
-                .findResource(resource + ".class"));
-        }
         String dependency = switch (mixin.substring(mixin.lastIndexOf('.') + 1)) {
+            case "RadioNodeFactoryMixin", "RadioNodeEditorMixin" -> "radiologistics";
             case "SableLauncherTransferMixin" -> "sable";
-            case "GuidedFuzeItemMixin" -> "create_radar";
+            case "GuidedFuzeItemMixin", "RadarLauncherTimingMixin" -> "create_radar";
             case "SimulatedPodAttachmentMixin" -> "simulated";
             case "CBCATJEIMixin" -> "jei";
             default -> null;

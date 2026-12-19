@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:block",
+  "pools": [{
+    "rolls": 1,
+    "conditions": [{ "condition": "minecraft:survives_explosion" }],
+    "entries": [{
+      "type": "minecraft:alternatives",
+      "children": [
+        {
+          "type": "minecraft:item",
+          "name": "cbcatfix:large_rocket_rack",
+          "conditions": [{
+            "condition": "minecraft:block_state_property",
+            "block": "cbcatfix:large_rocket_rack",
+            "properties": { "part": "0" }
+          }]
+        },
+        { "type": "minecraft:item", "name": "cbcatfix:large_rocket_rack_section" }
+      ]
+    }]
+  }]
+}

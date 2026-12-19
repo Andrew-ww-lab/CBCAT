@@ -1,6 +1,8 @@
 package com.cbcatfix.rocket;
 
 import com.cbcatfix.CbcatFix;
+import com.cbcatfix.munitions.CbcatFixMunitions;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import com.simibubi.create.api.registry.CreateRegistries;
 import com.simibubi.create.content.kinetics.mechanicalArm.AllArmInteractionPointTypes.DepositOnlyArmInteractionPoint;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmBlockEntity;
@@ -31,7 +33,9 @@ public final class RocketArmPoint extends DepositOnlyArmInteractionPoint {
             CreateRegistries.ARM_INTERACTION_POINT_TYPE, CbcatFix.MOD_ID);
         types.register("rocket_launcher", () -> new ArmInteractionPointType() {
                 @Override public boolean canCreatePoint(Level level, BlockPos pos, BlockState state) {
-                    return level.getBlockEntity(pos) instanceof MountedRocketStorage || (state.isAir() && mountedAt(level, pos) != null);
+                    if (state.getBlock() instanceof RocketRackBlock) return RocketRackBlock.rackAt(level, pos) != null;
+                    return level.getBlockEntity(pos) instanceof MountedRocketStorage
+                        || (state.isAir() && mountedAt(level, pos) != null);
                 }
                 @Override public ArmInteractionPoint createPoint(Level level, BlockPos pos, BlockState state) {
                     return new RocketArmPoint(this, level, pos, state);
@@ -42,6 +46,11 @@ public final class RocketArmPoint extends DepositOnlyArmInteractionPoint {
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, entity, side) -> {
+            var rack = RocketRackBlock.rackAt(level, pos);
+            return rack == null ? null : rack.inventory();
+        }, CbcatFixMunitions.SMALL_ROCKET_RACK.get(), CbcatFixMunitions.MEDIUM_ROCKET_RACK.get(),
+            CbcatFixMunitions.LARGE_ROCKET_RACK.get());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,
             com.dsvv.cbcat.registry.BlockEntityRegister.ROCKET_POD_BREECH_BLOCK_ENTITY.get(),
             (breech, side) -> breech.createItemHandler());
@@ -70,8 +79,11 @@ public final class RocketArmPoint extends DepositOnlyArmInteractionPoint {
         return Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(getInteractionDirection().getNormal()).scale(0.5));
     }
     @Override public ItemStack insert(ArmBlockEntity arm, ItemStack stack, boolean simulate) {
+        var rack = RocketRackBlock.rackAt(level, pos);
+        if (rack != null && !rack.isRemoved()) return ItemHandlerHelper.insertItem(rack.inventory(), stack, simulate);
         var breech = level.getBlockEntity(pos);
-        if (breech instanceof MountedRocketStorage && !breech.isRemoved()) return super.insert(arm, stack, simulate);
+        if (breech instanceof MountedRocketStorage && !breech.isRemoved())
+            return super.insert(arm, stack, simulate);
         if (!level.getBlockState(pos).isAir()) return stack;
         var mounted = mountedAt(level, pos);
         return mounted == null ? stack : new MountedRocketItemHandler(mounted.breech(), mounted.owner())

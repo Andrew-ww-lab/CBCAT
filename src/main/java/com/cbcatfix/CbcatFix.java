@@ -33,7 +33,7 @@ public class CbcatFix {
         initializeCbcatRecipeSerializers();
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, com.cbcatfix.config.CbcatFixConfig.SPEC);
         SOUNDS.register(modEventBus);
-        com.cbcatfix.rocket.RadioMenu.MENUS.register(modEventBus);
+        com.cbcatfix.rocket.RadioMenu.register(modEventBus);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.cbcatfix.rocket.RocketControlModule::bind);
         com.cbcatfix.rocket.RocketComponents.COMPONENTS.register(modEventBus);
         com.cbcatfix.munitions.loading.ShellLoadingBlocks.register(modEventBus);

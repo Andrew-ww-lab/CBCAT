@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Read-only candidates over the existing insertion rules and model geometry. */
 public record RocketPlacementCandidate(BlockPos origin, BlockState state, RocketBalance.Tier tier,
-                                       Direction facing, Vec3 center, boolean foldedFins) {
+                                       Direction facing, Vec3 center, RocketFinState fins) {
     public RocketPlacementCandidate {
         origin = origin.immutable();
     }
@@ -21,6 +21,14 @@ public record RocketPlacementCandidate(BlockPos origin, BlockState state, Rocket
     public static RocketPlacementCandidate resolve(Level level, Player player, BlockHitResult hit, ItemStack held) {
         if (held.isEmpty() || !RocketGroundPlacement.isRocket(held) || player.isSpectator()
             || player.isShiftKeyDown() || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return null;
+        var rack = RocketRackBlock.rackAt(level, hit.getBlockPos());
+        if (rack != null) {
+            int slot = rack.loadingSlot(held, hit.getLocation());
+            if (slot < 0) return null;
+            return new RocketPlacementCandidate(rack.getBlockPos(), rack.getBlockState(), rack.tier(),
+                rack.facing(), rack.modelCenter(slot), rack.fins(slot));
+        }
+        if (level.getBlockState(hit.getBlockPos()).getBlock() instanceof RocketRackBlock) return null;
         // RightClickBlock handles launchers before item use; never fall through to ground placement.
         BlockEntity breech = MountedRocketInteraction.findBreech(level, hit.getBlockPos());
         if (breech != null) {
@@ -44,7 +52,7 @@ public record RocketPlacementCandidate(BlockPos origin, BlockState state, Rocket
         BlockState modelState = CbcatFixMunitions.ROCKET_BLOCK.get().defaultBlockState()
             .setValue(RocketBlock.TIER, mount.tier().ordinal()).setValue(RocketBlock.FACING, mount.facing());
         return new RocketPlacementCandidate(breech.getBlockPos(), modelState,
-            mount.tier(), mount.facing(), mount.center(), mount.foldedFins());
+            mount.tier(), mount.facing(), mount.center(), mount.foldedFins() ? RocketFinState.FOLDED : RocketFinState.OPEN);
     }
 
     public static RocketPlacementCandidate pile(RocketTargetResolver.Root root, ItemStack held) {
@@ -53,6 +61,6 @@ public record RocketPlacementCandidate(BlockPos origin, BlockState state, Rocket
         if (RocketBalance.tierForRocketItem(held.getItem()) != tier || !root.blockEntity().canAddRocket(held)) return null;
         Direction facing = RocketGeometry.horizontalFacing(root.state().getValue(RocketBlock.FACING));
         return new RocketPlacementCandidate(root.pos(), root.state(), tier, facing,
-            RocketGeometry.bodyCenter(tier, facing, root.blockEntity().getRockets().size(), root.blockEntity().isIndependent()), false);
+            RocketGeometry.bodyCenter(tier, facing, root.blockEntity().getRockets().size(), root.blockEntity().isIndependent()), RocketFinState.OPEN);
     }
 }

@@ -51,12 +51,14 @@ public class ClientSetup {
         event.registerEntityRenderer(ROCKET_BLOCK_PROJECTILE.get(), BigCannonProjectileRenderer::new);
 
         event.registerBlockEntityRenderer(ROCKET_BLOCK_ENTITY.get(), com.cbcatfix.client.RocketBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(ROCKET_RACK_BLOCK_ENTITY.get(), RocketRackRenderer::new);
     }
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         net.createmod.ponder.foundation.PonderIndex.addPlugin(new com.cbcatfix.client.ponder.LauncherPonderPlugin());
         event.enqueueWork(() -> {
             net.createmod.catnip.placement.PlacementHelpers.register(new RocketPlacementHelper());
+            net.createmod.catnip.placement.PlacementHelpers.register(new RocketRackSectionPlacementHelper());
             try {
                 SimpleBlockEntityVisualizer.builder(CbcatFixMunitions.FUZED_BLOCK_ENTITY.get())
                     .factory((context, be, partialTicks) -> new FuzedBlockVisual(context, be, partialTicks))

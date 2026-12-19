@@ -111,5 +111,12 @@ public final class RocketTargetResolver {
     }
 
     public record Target(Root root, int slot, ItemStack rocket, Vec3 localHit) {
+        public RocketAttachmentZones attachmentZones() {
+            var tier = RocketBlock.tier(root.state());
+            var facing = RocketGeometry.horizontalFacing(root.state().getValue(RocketBlock.FACING));
+            boolean single = root.blockEntity().isIndependent();
+            return new RocketAttachmentZones(RocketGeometry.bodyCenter(tier, facing, slot, single), facing, tier,
+                single ? RocketGeometry.bodyWidth(tier) : RocketGeometry.stackBodyWidth(tier));
+        }
     }
 }

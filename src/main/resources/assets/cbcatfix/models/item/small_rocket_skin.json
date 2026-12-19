@@ -1,20 +1,23 @@
 {
   "parent": "cbc_at:item/base/rocket_item",
-  "textures": { "particle": "#skin" },
+  "textures": {
+    "particle": "#skin"
+  },
   "elements": [
     {
-      "from": [7, 0, 7], "to": [9, 16, 9],
+      "from": [7, 0, 7],
+      "to": [9, 16, 9],
       "faces": {
-        "north": { "uv": [0, 0, 1, 8], "texture": "#skin" },
+        "up": { "uv": [1, 0, 2, 1], "texture": "#skin", "rotation": 180 },
         "east": { "uv": [0, 0, 1, 8], "texture": "#skin" },
-        "south": { "uv": [0, 0, 1, 8], "texture": "#skin" },
+        "down": { "uv": [1, 1, 2, 2], "texture": "#skin" },
         "west": { "uv": [0, 0, 1, 8], "texture": "#skin" },
-        "up": { "uv": [1, 0, 2, 1], "texture": "#skin" },
-        "down": { "uv": [1, 1, 2, 2], "texture": "#skin" }
+        "south": { "uv": [0, 0, 1, 8], "texture": "#skin" },
+        "north": { "uv": [0, 0, 1, 8], "texture": "#skin" }
       }
     },
     {
-      "from": [7.75, 0, 6.5], "to": [8.25, 2, 9.5],
+      "from": [7.75, 0.125, 6.5], "to": [8.25, 2, 9.5],
       "faces": {
         "north": { "uv": [1, 2, 1.5, 2.5], "texture": "#skin" },
         "east": { "uv": [0, 7, 1, 8], "texture": "#skin" },
@@ -25,7 +28,7 @@
       }
     },
     {
-      "from": [6.5, 0, 7.75], "to": [9.5, 2, 8.25],
+      "from": [6.5, 0.125, 7.75], "to": [9.5, 2, 8.25],
       "faces": {
         "north": { "uv": [0, 7, 1, 8], "texture": "#skin" },
         "east": { "uv": [1, 2, 1.5, 2.5], "texture": "#skin" },
@@ -35,5 +38,7 @@
         "down": { "uv": [1, 1, 2, 2], "texture": "#skin" }
       }
     }
-  ]
+  ],
+  "texture_size": [32, 32],
+  "credit": "Made with Blockbench"
 }

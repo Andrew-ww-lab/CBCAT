@@ -139,11 +139,12 @@ public abstract class AbstractRocketFlightMixin extends rbasamoyai.createbigcann
 
     @Inject(method = "tick", at = @At("TAIL"), remap = false)
     private void cbcatfix$tickUniversalFuze(CallbackInfo ci) {
-        RocketFlightEffects.spawnExhaust((AbstractRocket<?>) (Object) this);
+        AbstractRocket<?> rocket = (AbstractRocket<?>) (Object) this;
+        this.cbcatfix$flightState.endTick(rocket);
+        RocketFlightEffects.spawnExhaust(rocket);
         if (this.cbcatfix$poweredFlightTicks > 0) {
             this.cbcatfix$poweredFlightTicks--;
         }
-        AbstractRocket<?> rocket = (AbstractRocket<?>) (Object) this;
         if (!(rocket instanceof AbstractFuzedRocket<?>)
             && !rocket.level().isClientSide()
             && this.cbcatfix$universalFuze.getItem() instanceof FuzeItem fuze
@@ -211,7 +212,7 @@ public abstract class AbstractRocketFlightMixin extends rbasamoyai.createbigcann
         var condition = RocketFlightState.readDurability(tag, RocketBalance.maximumDurability(RocketBalance.Tier.SMALL));
         this.cbcatfix$maximumDurability = condition.maximum();
         this.cbcatfix$durability = condition.current();
-        this.cbcatfix$flightState.readMotorMass(tag, this.cbcatfix$payloadCount);
+        this.cbcatfix$flightState.readMotorMass(tag, RocketBalance.Tier.SMALL, this.cbcatfix$payloadCount);
         this.cbcatfix$armorPiercing = tag.getBoolean("CbcatFixArmorPiercing");
         this.cbcatfix$guidanceBroken = tag.getBoolean("CbcatFixGuidanceBroken");
         this.cbcatfix$universalFuze = ItemStack.EMPTY;

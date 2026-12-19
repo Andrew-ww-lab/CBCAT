@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": ["S S", "IRI", " I "],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "R": { "item": "minecraft:redstone" },
+    "S": { "item": "create:shaft" }
+  },
+  "result": { "id": "cbcatfix:medium_rocket_rack" }
+}

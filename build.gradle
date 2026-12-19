@@ -182,5 +182,6 @@ if (project.hasProperty('rocketTests')) {
 
 tasks.named('jar') {
     from('LICENSE', 'THIRD_PARTY_NOTICES.md')
-    exclude('com/cbcatfix/rocket/tests/**', 'com/cbcatfix/audit/**', 'data/cbcatfix/structure/rocket_empty.nbt')
+    exclude('com/cbcatfix/rocket/tests/**', 'com/cbcatfix/rocket/ModuleGraphTests*.class',
+        'com/cbcatfix/audit/**', 'data/cbcatfix/structure/rocket_empty.nbt')
 }

@@ -139,11 +139,12 @@ public abstract class AbstractMediumRocketFlightMixin extends rbasamoyai.createb
 
     @Inject(method = "tick", at = @At("TAIL"), remap = false)
     private void cbcatfix$tickUniversalFuze(CallbackInfo ci) {
-        RocketFlightEffects.spawnExhaust((AbstractMediumRocket<?>) (Object) this);
+        AbstractMediumRocket<?> rocket = (AbstractMediumRocket<?>) (Object) this;
+        this.cbcatfix$flightState.endTick(rocket);
+        RocketFlightEffects.spawnExhaust(rocket);
         if (this.cbcatfix$poweredFlightTicks > 0) {
             this.cbcatfix$poweredFlightTicks--;
         }
-        AbstractMediumRocket<?> rocket = (AbstractMediumRocket<?>) (Object) this;
         if (!(rocket instanceof AbstractMediumFuzedRocket<?>)
             && !rocket.level().isClientSide()
             && this.cbcatfix$universalFuze.getItem() instanceof FuzeItem fuze
@@ -208,14 +209,11 @@ public abstract class AbstractMediumRocketFlightMixin extends rbasamoyai.createb
         this.cbcatfix$poweredFlightTicks = tag.contains("CbcatFixPoweredFlightTicks")
             ? Math.max(0, tag.getInt("CbcatFixPoweredFlightTicks"))
             : Math.max(0, this.fuel);
-        RocketBalance.Tier tier = (Object) this instanceof com.cbcatfix.munitions.BigAPRocketProjectile
-            || (Object) this instanceof com.cbcatfix.munitions.BigHERocketProjectile
-            || (Object) this instanceof com.cbcatfix.munitions.BigHEATRocketProjectile
-            ? RocketBalance.Tier.BIG : RocketBalance.Tier.MEDIUM;
+        RocketBalance.Tier tier = RocketBalance.tierForProjectile(this);
         var condition = RocketFlightState.readDurability(tag, RocketBalance.maximumDurability(tier));
         this.cbcatfix$maximumDurability = condition.maximum();
         this.cbcatfix$durability = condition.current();
-        this.cbcatfix$flightState.readMotorMass(tag, this.cbcatfix$payloadCount);
+        this.cbcatfix$flightState.readMotorMass(tag, tier, this.cbcatfix$payloadCount);
         this.cbcatfix$armorPiercing = tag.getBoolean("CbcatFixArmorPiercing");
         this.cbcatfix$guidanceBroken = tag.getBoolean("CbcatFixGuidanceBroken");
         this.cbcatfix$universalFuze = ItemStack.EMPTY;

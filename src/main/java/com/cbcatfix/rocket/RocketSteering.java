@@ -1,6 +1,5 @@
 package com.cbcatfix.rocket;
 
-import com.cbcatfix.config.CbcatFixConfig;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import rbasamoyai.createbigcannons.munitions.AbstractCannonProjectile;
@@ -11,21 +10,9 @@ public final class RocketSteering {
 
     /** CBC integrates this acceleration into the existing velocity, in blocks/tick. */
     public static Vec3 poweredForces(AbstractCannonProjectile rocket, Vec3 velocity, double cruiseSpeed) {
-        Vec3 forward = RocketFlightEffects.forward(rocket);
-        double forwardSpeed = velocity.dot(forward);
-        Vec3 crossflow = velocity.subtract(forward.scale(forwardSpeed));
-        double responseTicks = RocketBalance.responseTicks(RocketBalance.tierForProjectile(rocket))
-            / CbcatFixConfig.value(CbcatFixConfig.ACCELERATION_MULTIPLIER);
-        if (rocket instanceof RocketPayloadAccess payload) {
-            responseTicks *= payload.cbcatfix$flightState().motorMassScale;
-        }
-        responseTicks = Math.max(1.0, responseTicks);
-        // Strong short acceleration, but gentle deceleration for a faster carrier.
-        double error = cruiseSpeed - forwardSpeed;
-        double acceleration = error >= 0
-            ? Math.min(error / responseTicks, cruiseSpeed / responseTicks)
-            : error * com.cbcatfix.balance.BalanceDefaults.CARRIER_OVERSPEED_DRAG;
-        return forward.scale(acceleration).subtract(crossflow.scale(1.0 / responseTicks));
+        double massScale = rocket instanceof RocketPayloadAccess payload ? payload.cbcatfix$flightState().motorMassScale : 1.0;
+        double response = RocketBallistics.motorResponse(RocketBalance.tierForProjectile(rocket), massScale);
+        return RocketBallistics.poweredForces(RocketFlightEffects.forward(rocket), velocity, cruiseSpeed, response);
     }
 
     public static void tick(AbstractCannonProjectile rocket) {
@@ -39,7 +26,7 @@ public final class RocketSteering {
         Vec3 desired;
         Integer channel = state.controlModule.get(RocketComponents.RADIO_CHANNEL.get());
         if (channel != null) {
-            var command = ModuleRadio.command(ModuleRadio.receive(rocket.level(), rocket.blockPosition(), channel));
+            var command = ModuleRadio.available() ? RadioLink.tick(rocket, state, channel) : null;
             desired = command == null ? null : command.direction(rocket.getXRot(), rocket.getYRot());
         } else if (state.controlModule.has(RocketComponents.COMPUTER_BINDING.get())) {
             desired = computerDirection(rocket, state.controlModule.get(RocketComponents.COMPUTER_BINDING.get()));

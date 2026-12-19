@@ -1,10 +1,16 @@
 package com.cbcatfix.munitions;
 
+import com.cbcatfix.rocket.RocketBalance;
+import com.cbcatfix.rocket.RocketRackBlock;
+import com.cbcatfix.rocket.RocketRackBlockEntity;
+import com.cbcatfix.rocket.RocketRackSectionItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -105,6 +111,26 @@ public class CbcatFixMunitions {
             ROCKET_BLOCK.get()
         ).build(null)
     );
+    public static final DeferredHolder<Block, RocketRackBlock> SMALL_ROCKET_RACK = rack("small_rocket_rack", RocketBalance.Tier.SMALL);
+    public static final DeferredHolder<Block, RocketRackBlock> MEDIUM_ROCKET_RACK = rack("medium_rocket_rack", RocketBalance.Tier.MEDIUM);
+    public static final DeferredHolder<Block, RocketRackBlock> LARGE_ROCKET_RACK = rack("large_rocket_rack", RocketBalance.Tier.BIG);
+    public static final DeferredHolder<Item, RocketRackSectionItem> SMALL_ROCKET_RACK_SECTION =
+        ITEMS.register("small_rocket_rack_section", () -> new RocketRackSectionItem(SMALL_ROCKET_RACK.get()));
+    public static final DeferredHolder<Item, RocketRackSectionItem> MEDIUM_ROCKET_RACK_SECTION =
+        ITEMS.register("medium_rocket_rack_section", () -> new RocketRackSectionItem(MEDIUM_ROCKET_RACK.get()));
+    public static final DeferredHolder<Item, RocketRackSectionItem> LARGE_ROCKET_RACK_SECTION =
+        ITEMS.register("large_rocket_rack_section", () -> new RocketRackSectionItem(LARGE_ROCKET_RACK.get()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RocketRackBlockEntity>> ROCKET_RACK_BLOCK_ENTITY =
+        BLOCK_ENTITY_TYPES.register("rocket_rack", () -> BlockEntityType.Builder.of(RocketRackBlockEntity::new,
+            SMALL_ROCKET_RACK.get(), MEDIUM_ROCKET_RACK.get(), LARGE_ROCKET_RACK.get()).build(null));
+
+    private static DeferredHolder<Block, RocketRackBlock> rack(String id, RocketBalance.Tier tier) {
+        var block = BLOCKS.register(id, () -> new RocketRackBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.METAL).strength(2.0f).sound(SoundType.METAL).noOcclusion().dynamicShape(), tier));
+        ITEMS.register(id, () -> new BlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
     public static final DeferredHolder<EntityType<?>, EntityType<FlakShellProjectile>> FLAK_SHELL_PROJECTILE = ENTITY_TYPES.register("flak_shell",
         () -> EntityType.Builder.<FlakShellProjectile>of(FlakShellProjectile::new, MobCategory.MISC)
             .sized(0.8f, 0.8f)

@@ -33,7 +33,7 @@ public final class RocketControlModule extends Item {
         event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide()));
         if (level.isClientSide()) return;
         if (computer) {
-            RadioMenu.open(event.getEntity(), event.getHand());
+            RadioMenu.open(event.getEntity(), event.getHand(), GlobalPos.of(level.dimension(), pos));
             return;
         }
         var binding = GlobalPos.of(level.dimension(), pos);
@@ -66,13 +66,20 @@ public final class RocketControlModule extends Item {
     public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level level,
             net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
         if (!ModList.get().isLoaded("radiologistics") || !player.mayBuild()) return super.use(level, player, hand);
-        if (!level.isClientSide()) RadioMenu.open(player, hand);
+        if (!level.isClientSide()) RadioMenu.open(player, hand, null);
         return net.minecraft.world.InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide());
     }
 
     public static net.minecraft.network.chat.MutableComponent bindingLabel(ItemStack module) {
         Integer channel = module.get(RocketComponents.RADIO_CHANNEL.get());
-        if (channel != null) return Component.translatable("tooltip.cbcatfix.control_module.radio", channel);
+        if (channel != null) {
+            var label = Component.translatable("tooltip.cbcatfix.control_module.radio", channel);
+            var computer = module.get(RocketComponents.COMPUTER_BINDING.get());
+            if (computer != null) label.append(" · ").append(computer.pos().toShortString());
+            if (module.has(RocketComponents.GRAPH.get())) label.append(" · ").append(Component.translatable("gui.cbcatfix.radio.nodes"));
+            else if (module.has(RocketComponents.PROGRAM.get())) label.append(" · ").append(Component.translatable("gui.cbcatfix.radio.program"));
+            return label;
+        }
         boolean computer = module.has(RocketComponents.COMPUTER_BINDING.get());
         var binding = module.get(computer ? RocketComponents.COMPUTER_BINDING.get() : RocketComponents.BINDING.get());
         if (binding == null) return Component.translatable("tooltip.cbcatfix.control_module.unlinked");
@@ -88,18 +95,14 @@ public final class RocketControlModule extends Item {
         return rocket.getOrDefault(RocketComponents.SOCKET.get(), ItemContainerContents.EMPTY).copyOne();
     }
 
-    public static boolean hitsBand(double axialOffset) {
-        return Math.abs(axialOffset) <= 0.125;
-    }
-
-    /** Called on the individual round selected by the existing ground or pod hit test. */
+    /** The caller has selected one rocket and verified the green attachment zone. */
     public static boolean interact(ItemStack rocket, ItemStack held, net.minecraft.world.entity.player.Player player) {
         if (rocket.isEmpty() || !player.mayBuild() || player.isShiftKeyDown()) return false;
         ItemStack module = installed(rocket);
         if (held.is(CbcatFixMunitions.ROCKET_CONTROL_MODULE.get()) && module.isEmpty()) {
             if (!player.level().isClientSide()) {
-                rocket.set(RocketComponents.SOCKET.get(), ItemContainerContents.fromItems(List.of(held.copyWithCount(1))));
-                if (!player.isCreative()) held.shrink(1);
+                RocketComponents.setAttachment(rocket, RocketComponents.SOCKET.get(), held);
+                held.consume(1, player);
             }
             return true;
         }

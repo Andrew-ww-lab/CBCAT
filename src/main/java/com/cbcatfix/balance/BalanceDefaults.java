@@ -77,10 +77,18 @@ public final class BalanceDefaults {
     public static final float FRAGILE_HULL_DAMAGE = 1;
     public static final float SOFT_HULL_DAMAGE = 2;
     public static final double LAUNCH_CLEARANCE_MARGIN = 1.0 / 16.0;
-    public static final Airframe SMALL_AIRFRAME = new Airframe(-0.035, 0.035);
-    public static final Airframe MEDIUM_AIRFRAME = new Airframe(-0.04, 0.015);
-    public static final Airframe BIG_AIRFRAME = new Airframe(-0.045, 0.006);
-    public record Airframe(double gravity, double drag) {}
+    public static final double ROCKET_GRAVITY = -0.04;
+    public static final Airframe SMALL_AIRFRAME = new Airframe(4, 1.5, 0.95);
+    public static final Airframe MEDIUM_AIRFRAME = new Airframe(10, 4, 1.0);
+    public static final Airframe BIG_AIRFRAME = new Airframe(24, 9, 1.05);
+    // Preserve the one-charge, one-propellant medium rocket's 1.5% speed loss per tick.
+    public static final double ROCKET_DRAG = 0.015 * MEDIUM_AIRFRAME.mass(1, 1);
+
+    public record Airframe(double bodyMass, double chargeMass, double dragScale) {
+        public double mass(int charges, int propellant) {
+            return bodyMass + chargeMass * charges + propellant;
+        }
+    }
 
     public record Rocket(double maxSpeed, double fuelSeconds, double health) {}
     public record Heat(double blockPower, double entityPower, double jetLength, double jetEnergy, double jetPenetration, double jetDamage) {}

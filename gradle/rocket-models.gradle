@@ -1,9 +1,16 @@
 // Generate the open tube mesh from the SAME constants used for mounted slot transforms.
 def launcherGeometrySource = file('src/main/java/com/cbcatfix/rocket/RocketMounts.java')
+def rackGeometrySource = file('src/main/java/com/cbcatfix/rocket/RocketRackBlock.java')
+def rackSlotCount = { String size ->
+    def field = size.toUpperCase(Locale.ROOT) + '_RACK_SLOTS'
+    def match = rackGeometrySource.text =~ /\b${field}\s*=\s*(\d+);/
+    if (!match.find()) throw new GradleException("Missing rack geometry constant ${field}")
+    Integer.parseInt(match.group(1))
+}
 def launcherResources = layout.buildDirectory.dir('generated/launcherResources')
 tasks.register('generateLauncherModel') {
     inputs.files(fileTree("src/main/resources/assets/cbcatfix/models/block") { include "*_rocket_pod_breech.json" })
-    inputs.file(launcherGeometrySource)
+    inputs.files(launcherGeometrySource, rackGeometrySource)
     outputs.dir(launcherResources)
     doLast {
         def source = launcherGeometrySource.text
@@ -45,6 +52,86 @@ tasks.register('generateLauncherModel') {
         def output = launcherResources.get().file('assets/cbc_at/models/block/rocket_pod/rocket_pod.json').asFile
         output.parentFile.mkdirs()
         output.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(model))
+        // The legacy rails have two long metal runners and cross ties at 3 and 11 pixels.
+        // Roll the section in model space before Minecraft applies its facing rotations.
+        def rackFile = { path, data ->
+            def target = launcherResources.get().file("assets/cbcatfix/${path}.json").asFile
+            target.parentFile.mkdirs()
+            target.text = groovy.json.JsonOutput.toJson(data)
+        }
+        def rolls = [bottom: { x, y -> [x, y] }, left: { x, y -> [y, 16 - x] },
+                     top: { x, y -> [16 - x, 16 - y] }, right: { x, y -> [16 - y, x] }]
+        def rotations = [north: [:], south: [y:180], west: [y:270], east: [y:90], up: [x:270], down: [x:90]]
+        ['small', 'medium', 'large'].eachWithIndex { size, index ->
+            int slots = rackSlotCount(size)
+            String id = "${size}_rocket_rack"
+            String metal = ['cast_iron', 'wrought_iron', 'steel'][index]
+            String surface = "createbigcannons:block/cannon_chamber/${metal}_cannon_chamber_side"
+            def textures = [particle: surface, rail: surface, bracket: 'createbigcannons:block/steel_block',
+                            clamp: 'createbigcannons:block/cast_iron_block', tip: 'create:block/brass_block']
+            double scale = 0.71
+            def writeRack = { name, mesh ->
+                rackFile("models/block/${name}", [parent: 'minecraft:block/block', textures: textures, elements: mesh,
+                    display: [gui: [rotation: [30, 135, 0], translation: [0, 2, 0], scale: [scale, scale, scale]]]])
+            }
+            // Ends and repeatable extensions each occupy exactly one block.
+            for (int section = 0; section <= 1; section++) {
+                def meshes = rolls.collectEntries { key, turn -> [(key): []] }
+                def part = { material, x0, y0, z0, x1, y1, z1 ->
+                    rolls.each { key, turn ->
+                        def a = turn(x0, y0), b = turn(x1, y1)
+                        def u = [a[0],b[0]].sort(), v = [a[1],b[1]].sort()
+                        def faces = [up: [u[0],z0,u[1],z1], down: [u[0],z0,u[1],z1],
+                            west: [v[0],z0,v[1],z1], east: [v[0],z0,v[1],z1],
+                            north: [u[0],16-v[1],u[1],16-v[0]], south: [u[0],16-v[1],u[1],16-v[0]]
+                        ].collectEntries { side, uv ->
+                            [(side): [texture: "#${material}", uv: uv, rotation: side in ['east','west'] ? 90 : 0]]
+                        }
+                        meshes[key] << [from: [u[0],v[0],z0], to: [u[1],v[1],z1], faces: faces]
+                    }
+                }
+                // The two base strips touch the clicked surface. Leave the space between ties open.
+                [1,11].each { x -> part('rail', x,0,0, x+4,2,16) }
+                // Leave room for the runner and the underside of the rocket.
+                int tieY = size == 'large' ? 3 : 4
+                [3,11].each { z ->
+                    part('rail', 5,0,z, 11,2,z+2)
+                    part('bracket', 7,2,z, 9,tieY,z+2)
+                    part('rail', 1,tieY,z, 15,tieY+1,z+2)
+                }
+                def runners = (0..<slots).collect { 0.5 + (it+0.5) * 15 / slots }
+                double half = [1,1.75,2][index]
+                double top = [6.5,5.75,4.75][index]
+                runners.each { x ->
+                    part('rail', x-half,tieY+1,0, x+half,top,16)
+                    if (section == 0) {
+                        double raised = [6.875,5.875,4.875][index]
+                        part('clamp', x-half*0.7,top,6, x+half*0.7,raised,10)
+                    }
+                    if (section == 0 && (x == runners.first() || x == runners.last())) {
+                        part('tip', x-half,tieY+0.5,0, x+half,tieY+1,1.5)
+                    }
+                }
+                meshes.each { key, mesh ->
+                    String name = section == 0 ? id : "${id}_section"
+                    if (key != 'bottom') name += "_${key}"
+                    writeRack(name, mesh)
+                }
+            }
+            def variants = [:]
+            rotations.each { direction, rotation ->
+                (rolls.keySet().toList() + ['free']).each { mount ->
+                    // Existing large racks may have PART=2. Both positive parts are now identical.
+                    for (int i = 0; i < 3; i++) {
+                        String variant = "facing=${direction},mount=${mount},part=${i}"
+                        String mesh = i == 0 ? id : "${id}_section"
+                        if (!(mount in ['free', 'bottom'])) mesh += "_${mount}"
+                        variants[variant] = [model: "cbcatfix:block/${mesh}"] + rotation
+                    }
+                }
+            }
+            rackFile("blockstates/${id}", [variants: variants])
+        }
         // Subdivide only existing surfaces: identical solid volume, apertures and UV scale.
         // Dark triangular +Y stencils and a narrow panel seam retain the original steel skin.
         def markBreech = { mesh ->
@@ -184,49 +271,91 @@ tasks.register('generateLauncherModel') {
     }
 }
 sourceSets.main.resources.srcDir(launcherResources)
-def stackModels = layout.buildDirectory.dir('generated/rocketStackResources')
+def stackModels = layout.buildDirectory.dir('generated/foldedRocketResources')
 sourceSets.main.resources.srcDir(stackModels)
 tasks.register('generateRocketStackModels') {
     def assets = file('src/main/resources/assets')
     inputs.files(fileTree(assets) { include '**/models/item/*rocket*.json' })
     outputs.dir(stackModels)
     doLast {
-        def output = stackModels.get().file('assets/cbcatfix/models/stack').asFile
-        output.mkdirs()
+        def output = stackModels.get().file('assets/cbcatfix/models').asFile
         def readModel = { file -> new groovy.json.JsonSlurper().parse(file) }
-        def writeModel = { name, model ->
-            new File(output, name + '.json').text = groovy.json.JsonOutput.toJson(model)
+        def writeModel = { folder, name, model ->
+            def target = new File(output, "${folder}/${name}.json")
+            target.parentFile.mkdirs()
+            target.text = groovy.json.JsonOutput.toJson(model)
         }
+
+        // Clip a fin without rescaling the texture of the opposite, extended blade.
+        // Each entry is the UV endpoint at the negative end of the model axis before face rotation.
+        def uvStart = [0: [up: 0, down: 0, south: 0, north: 2], 2: [up: 1, down: 3, west: 0, east: 2]]
+        def clip = { part, axis, lower, upper ->
+            double lo = part.from[axis], hi = part.to[axis]
+            double start = Math.max(lo, lower), end = Math.min(hi, upper)
+            if (lo == start && hi == end) return
+            uvStart[axis].each { side, first ->
+                def face = part.faces[side]
+                int a = Math.floorMod(first - (face.rotation ?: 0).intdiv(90), 4)
+                int b = (a + 2) % 4
+                double u = face.uv[a], step = (face.uv[b] - u) / (hi - lo)
+                face.uv[a] = u + (start - lo) * step
+                face.uv[b] = u + (end - lo) * step
+            }
+            part.from[axis] = start
+            part.to[axis] = end
+        }
+        // FIXED turns the item 180° around Y. +Z points into the runner and +X toward the previous slot.
+        def rackFolders = ['rack', 'rack_left', 'rack_right', 'rack_both']
+        def isCasing = { part -> [0, 2].every { axis -> part.to[axis] - part.from[axis] >= 4 } }
         def bodies = [:]
         ['small_rocket_skin': 1, 'medium_rocket_skin': 2, 'large_rocket_skin': 3, 'big_rocket': 2].each { name, radius ->
-            def model = readModel(new File(assets, "cbcatfix/models/item/${name}.json"))
+            def file = new File(assets, "cbcatfix/models/item/${name}.json")
+            def model = readModel(file)
             double scale = 1
             if (name == 'big_rocket') {
                 def body = model.elements.first()
                 radius = (body.to[0] - body.from[0]) / 2d
                 scale = 3d / radius
                 model.display.fixed.scale = [scale, 1, scale]
+            } else {
+                rackFolders.each { folder ->
+                    def rack = readModel(file)
+                    boolean left = folder in ['rack_left', 'rack_both']
+                    boolean right = folder in ['rack_right', 'rack_both']
+                    rack.elements.drop(1).each { part ->
+                        double folded = radius + (isCasing(part) ? 0.03125d : 0.0625d)
+                        clip(part, 2, 0d, 8d + folded)
+                        clip(part, 0, right ? 8d - folded : 0d, left ? 8d + folded : 16d)
+                    }
+                    writeModel(folder, name, rack)
+                }
             }
-            double foldedRadius = radius + 0.125d / scale
-            // Keep the textured fins, folded close against the sides; leave the axial geometry intact.
+            // Leave space between the large tail casing and the folded fins on stored rockets.
             model.elements.drop(1).each { fin ->
+                boolean casing = name == 'large_rocket_skin' && isCasing(fin)
+                double foldedRadius = radius + (casing ? 0.0625d : 0.125d) / scale
                 [fin.from, fin.to].each { corner ->
                     [0, 2].each { axis ->
                         corner[axis] = Math.clamp(corner[axis].doubleValue(), 8d - foldedRadius, 8d + foldedRadius)
                     }
                 }
             }
-            writeModel(name, model)
-            bodies["cbcatfix:item/" + name] = "cbcatfix:stack/" + name
+            writeModel('stack', name, model)
+            bodies["cbcatfix:item/" + name] = name
         }
         fileTree(assets).matching { include '**/models/item/*rocket*.json' }.each { source ->
             def variant = readModel(source)
             // A geometry template can itself inherit another template (large_rocket_skin).
             // Its folded elements were already written above; only remap variant wrappers here.
             if (!variant.containsKey('elements') && bodies.containsKey(variant.parent)) {
-                variant.parent = bodies[variant.parent]
-                if (variant.children?.body) variant.children.body.parent = variant.parent
-                writeModel(source.name.replaceFirst(/(_item)?\.json$/, ''), variant)
+                def body = bodies[variant.parent]
+                def name = source.name.replaceFirst(/(_item)?\.json$/, '')
+                def folders = body == 'big_rocket' ? ['stack'] : ['stack'] + rackFolders
+                folders.each { folder ->
+                    variant.parent = "cbcatfix:${folder}/${body}"
+                    if (variant.children?.body) variant.children.body.parent = variant.parent
+                    writeModel(folder, name, variant)
+                }
             }
         }
     }

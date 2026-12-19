@@ -1,17 +1,13 @@
 package com.cbcatfix.rocket;
 
-import com.radiologistics.create.radio.RadioNetworkManager;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.level.Level;
 import net.neoforged.fml.ModList;
 
 final class ModuleRadio {
-    static final int SILENT = 0, JAMMED = 1, OTHER = 2, FIRST_COMMAND = 3;
+    static final int SILENT = 0, JAMMED = 1, OTHER = 2, OFFLINE = -1, NUMBER = -2, FIRST_COMMAND = 3;
 
-    static int receive(Level level, BlockPos pos, int channel) {
-        if (!ModList.get().isLoaded("radiologistics")) return SILENT;
-        return Receiver.read(level, pos, Integer.toString(channel));
+    static boolean available() {
+        return ModList.get().isLoaded("radiologistics");
     }
 
     enum Command {
@@ -35,20 +31,6 @@ final class ModuleRadio {
     static Command command(int status) {
         int index = status - FIRST_COMMAND;
         return index >= 0 && index < Command.COMMANDS.length ? Command.COMMANDS[index] : null;
-    }
-
-    private static final class Receiver {
-        static int read(Level level, BlockPos pos, String channel) {
-            String signal = RadioNetworkManager.getSignal(level, pos, channel);
-            if (signal == null || signal.isBlank()) {
-                return RadioNetworkManager.isChannelJammedAt(level, pos, channel) ? JAMMED : SILENT;
-            }
-            String message = signal.strip();
-            for (Command command : Command.COMMANDS) {
-                if (command.message.equalsIgnoreCase(message)) return FIRST_COMMAND + command.ordinal();
-            }
-            return OTHER;
-        }
     }
 
     private ModuleRadio() {}

@@ -65,7 +65,7 @@ final class RocketGhostRenderer extends GhostBlockRenderer {
         pose.translate(origin.x - camera.x, origin.y - camera.y, origin.z - camera.z);
         }
         RocketModelRenderer.render(mc.getItemRenderer(), held, current.tier(), current.facing(), current.center(),
-            current.state(), pose, ignored -> vertices, LightTexture.FULL_BRIGHT, current.foldedFins());
+            current.state(), pose, ignored -> vertices, LightTexture.FULL_BRIGHT, current.fins());
         pose.popPose();
     }
 

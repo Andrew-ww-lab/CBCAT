@@ -1,5 +1,6 @@
 package com.cbcatfix.rocket;
 
+import com.cbcatfix.rocket.RocketAttachmentZones.Part;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -11,6 +12,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import rbasamoyai.createbigcannons.index.CBCDataComponents;
 import rbasamoyai.createbigcannons.index.CBCItems;
 import rbasamoyai.createbigcannons.munitions.fuzes.FuzeItem;
 
@@ -77,24 +79,29 @@ public final class MountedRocketInteraction {
         ItemStack edited = rocket.copyWithCount(1);
         ItemStack fuze = rbasamoyai.createbigcannons.munitions.big_cannon.FuzedProjectileBlock.getFuzeFromItemStack(rocket);
         ItemStack tracer = rbasamoyai.createbigcannons.munitions.big_cannon.ProjectileBlock.getTracerFromItemStack(rocket);
-        double axial = selection.hit().subtract(selection.mount().center()).dot(selection.mount().forward());
-        boolean nose = axial > selection.mount().length() * 0.5 - 0.125;
+        var part = selection.mount().attachmentZones().at(selection.hit());
+        boolean nose = part == Part.FUZE;
+        // Consume misplaced clicks so neither the radio editor nor native pod handling takes over.
+        if (held.getItem() instanceof FuzeItem && (!nose || !fuze.isEmpty() || !player.mayBuild())) return true;
+        if (held.getItem() instanceof RocketControlModule && part != Part.MODULE) return true;
         boolean client = player.level().isClientSide();
-        if (!nose && (!held.isEmpty() || RocketControlModule.hitsBand(axial)) && (owner == null ? LauncherAccess.canTransfer(breech)
+        if (part == Part.MODULE && (owner == null ? LauncherAccess.canTransfer(breech)
                 : !owner.disassembled && owner.entity != null && owner.entity.isAlive()
                     && owner.entity.getContraption() == owner && owner.presentBlockEntities.get(breech.getBlockPos()) == breech
                     && !LauncherTransfer.isLocked(player.level(), owner.entity.blockPosition()))
             && RocketControlModule.interact(edited, held, player)) {
             if (!client) storage.cbcatfix$setRocketInSlot(selection.slot(), edited);
-        } else if (held.getItem() instanceof FuzeItem && nose && fuze.isEmpty()) {
+        } else if (held.getItem() instanceof RocketControlModule) {
+            return true;
+        } else if (held.getItem() instanceof FuzeItem) {
             if (!client) {
-                setComponent(edited, rbasamoyai.createbigcannons.index.CBCDataComponents.FUZE, held);
+                RocketComponents.setAttachment(edited, CBCDataComponents.FUZE, held);
                 storage.cbcatfix$setRocketInSlot(selection.slot(), edited);
                 if (!player.isCreative()) held.shrink(1);
             }
         } else if (CBCItems.TRACER_TIP.isIn(held) && tracer.isEmpty()) {
             if (!client) {
-                setComponent(edited, rbasamoyai.createbigcannons.index.CBCDataComponents.TRACER, held);
+                RocketComponents.setAttachment(edited, CBCDataComponents.TRACER, held);
                 storage.cbcatfix$setRocketInSlot(selection.slot(), edited);
                 if (!player.isCreative()) held.shrink(1);
             }
@@ -105,11 +112,11 @@ public final class MountedRocketInteraction {
                 ItemStack removed;
                 if (!tracer.isEmpty()) {
                     removed = tracer;
-                    setComponent(edited, rbasamoyai.createbigcannons.index.CBCDataComponents.TRACER, ItemStack.EMPTY);
+                    RocketComponents.setAttachment(edited, CBCDataComponents.TRACER, ItemStack.EMPTY);
                     storage.cbcatfix$setRocketInSlot(selection.slot(), edited);
                 } else if (nose && !fuze.isEmpty()) {
                     removed = fuze;
-                    setComponent(edited, rbasamoyai.createbigcannons.index.CBCDataComponents.FUZE, ItemStack.EMPTY);
+                    RocketComponents.setAttachment(edited, CBCDataComponents.FUZE, ItemStack.EMPTY);
                     storage.cbcatfix$setRocketInSlot(selection.slot(), edited);
                 } else {
                     removed = new MountedRocketItemHandler(breech).extractItem(selection.slot(), 1, false);
@@ -120,12 +127,6 @@ public final class MountedRocketInteraction {
         if (!client) player.level().playSound(null, player.blockPosition(),
             SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.7f, 1);
         return true;
-    }
-
-    private static void setComponent(ItemStack rocket,
-        net.minecraft.core.component.DataComponentType<net.minecraft.world.item.component.ItemContainerContents> type, ItemStack item) {
-        rocket.set(type, item.isEmpty() ? net.minecraft.world.item.component.ItemContainerContents.EMPTY
-            : net.minecraft.world.item.component.ItemContainerContents.fromItems(java.util.List.of(item.copyWithCount(1))));
     }
 
     public static Selection viewed(BlockEntity breech, Player player, boolean loading) {

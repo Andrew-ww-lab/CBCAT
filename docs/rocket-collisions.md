@@ -1,27 +1,29 @@
 # Rocket collision mechanics
 
-The rocket carrier and the penetrator have separate durability. Ordinary CBC projectiles
-are unchanged. Rocket hull HP is 10/20/40 for small/medium/big, with no AP multiplier.
+Rocket hull HP defaults to 10, 20 and 40 for small, medium and large rockets.
+CBC tracks the projectile mass used in collisions separately from hull HP.
+
+AP rockets have been removed. Their registry IDs remain for old saves. Legacy AP
+rocket stacks load as empty and the server discards their projectile entities on
+world entry. HEAT rockets and AP autocannon rounds remain available.
 
 ## Damage and fuzes
 
 - Incoming damage spends hull HP. At zero HP an explosive rocket detonates once and is
-  removed. AP loses its engine and guidance, but retains its CBC mass and momentum.
+  removed.
 - A normal solid-block or entity impact permanently disables the engine and guidance.
-  CBC still decides penetration, ricochet, shatter and removal; hull HP never overrides
-  that result. The original impact fuze callback still runs on explosive rockets.
-- Timed/other ticking fuzes on explosive rockets retain their original detonation logic.
-  A ticking fuze on AP disables the engine instead of deleting the penetrator.
-- An impact fuze retains its CBC detonation chance and durability; this change does not
-  turn it into a guaranteed-contact fuze.
-- Engine failure is synchronized to clients and saved. Loading older rockets removes the
-  AP hull bonus while preserving the fraction of hull HP remaining.
+  CBC decides penetration, ricochet, shatter and removal. The original impact fuze
+  callback still runs on explosive rockets.
+- Timed fuzes retain their original detonation logic. Impact fuzes use CBC's
+  detonation chance and durability.
+- Engine failure is synchronized to clients and saved. Loading durability data from
+  before mechanics version 2 preserves the fraction of hull HP remaining.
 
 ## Crossable blocks
 
 At a speed of at least 0.25 blocks/tick, the following collision blocks are cleared without
 drops (water in waterlogged blocks is retained). Each crossed block applies its own cost.
-These crossings do not spend CBC penetrator mass, trigger an impact fuze or disable an
+These crossings do not spend CBC projectile mass, trigger an impact fuze or disable an
 otherwise intact engine. If a crossing exhausts hull HP, normal hull-failure rules apply.
 
 | Tag in the cbcatfix namespace | Defaults | Hull HP cost | Speed loss |
@@ -33,15 +35,15 @@ otherwise intact engine. If a crossing exhausts hull HP, normal hull-failure rul
 The tags can be overridden/extended by a datapack. Block entities and unbreakable blocks
 are excluded. Terrain damage restrictions are respected. At lower speed the normal CBC
 collision applies. Grass/flowers with no collision shape are already ignored by CBC's
-collision ray; they do not receive an artificial collision cost.
+collision ray and carry no additional collision cost.
 
-Speed losses multiply: two leaf blocks retain 0.98² = 96.04% of speed before subsequent
+Speed losses multiply. Two leaf blocks retain 0.98² = 96.04% of speed before subsequent
 flight integration. An intact engine can recover speed in flight. CBC uses a fixed sweep
-for the current tick: slowing changes subsequent impact calculations and movement, but
-does not retrace a shorter collision ray within that same tick.
+for the current tick. Slowing changes subsequent impact calculations and movement
+while the current collision ray keeps its original length.
 
 Wood, logs, stone, metal, armor, ice and all other untagged collision blocks use CBC's
-armor properties. Their penetrator-mass cost is:
+armor properties. CBC calculates the mass cost as follows.
 
     (max(0, armor hardness - projectile penetration) + 1)
         * armor toughness / normal impact speed
@@ -49,27 +51,14 @@ armor properties. Their penetrator-mass cost is:
 There is no second hardness-based hull-HP deduction for solid armor. CBC's mass loss and
 shatter are authoritative, and the carrier engine is disabled on impact.
 
-## AP ballistics and flight
+## Flight after a collision
 
-AP warhead properties are independently configurable under rockets.<size>.apWarhead:
-
-| Size | durabilityMass | penetration | toughness | deflection |
-| --- | ---: | ---: | ---: | ---: |
-| Small | 2 | 2 | 1 | 0.70 |
-| Medium | 3.25 | 2.75 | 1.33 | 0.66 |
-| Big | 8 | 2 | 1 | 0.70 |
-
-The big AP default corresponds to the AP Shot used in its recipe. This does not alter
-the heavy-autocannon round. Double payload still multiplies penetrator mass by 1.5.
-Lightweight construction affects flight inertia, not the mass of its unchanged warhead.
-Flight inertia is saved separately and is not reduced by armor penetration. Fuel mass
-depletion is not simulated.
-
-Armor checks use CBC/CBCAT's native velocity and force calculation. Calling getForces
-calculates a vector without accumulating acceleration in entity state. Light obstacles
-reduce velocity; the current native sweep still uses its initially calculated segment.
-The remaining CBC mass is never regenerated by the engine. Powered rockets retain
-CBC's native orientation after the sweep so velocity alignment does not erase steering.
+The game saves flight inertia separately from CBC projectile mass. Penetration
+can reduce the remaining CBC mass without changing flight inertia. The engine
+cannot restore lost mass. Air resistance after burnout uses the launch mass of
+the body, charges and propellant. Fuel use and penetration leave this value
+unchanged. Powered rockets retain their orientation during the collision sweep
+so steering survives changes in velocity.
 
 ## Verification
 
@@ -77,5 +66,6 @@ Run the opt-in integration suite in an isolated world:
 
     gradlew.bat runRocketTests -ProcketTests --offline --console=plain
 
-The tests execute real mixin-transformed projectiles. Test classes and the generated
-empty test structure are excluded from the distributable JAR.
+Collision tests use HE rockets created from the same items as launcher ammunition.
+A separate test checks the removal of legacy AP rockets in all three sizes.
+Test classes and the generated empty test structure are excluded from the distributable JAR.

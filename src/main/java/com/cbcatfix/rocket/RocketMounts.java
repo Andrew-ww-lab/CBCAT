@@ -108,6 +108,9 @@ public final class RocketMounts {
 
     public record Transform(Vec3 center, Vec3 forward, Direction facing, RocketBalance.Tier tier,
                             double length, double width, boolean foldedFins) {
+        public RocketAttachmentZones attachmentZones() {
+            return new RocketAttachmentZones(center, facing, tier, width);
+        }
         public Vec3 nose() { return center.add(forward.scale(length * 0.5)); }
         public Vec3 rear() { return center.subtract(forward.scale(length * 0.5)); }
         public AABB bounds() {

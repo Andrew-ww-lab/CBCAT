@@ -3,6 +3,7 @@ package com.cbcatfix.client;
 import com.cbcatfix.munitions.CbcatFixMunitions;
 import com.cbcatfix.rocket.MountedRocketStorage;
 import com.cbcatfix.rocket.RocketBlock;
+import com.cbcatfix.rocket.RocketFinState;
 import com.cbcatfix.rocket.RocketMounts;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
@@ -59,7 +60,7 @@ public final class MountedRocketRenderer<T extends BlockEntity> implements Block
             var state = CbcatFixMunitions.ROCKET_BLOCK.get().defaultBlockState()
                 .setValue(RocketBlock.TIER, mount.tier().ordinal()).setValue(RocketBlock.FACING, mount.facing());
             RocketModelRenderer.render(renderer, rocket, mount.tier(), mount.facing(), mount.center(), state, pose, buffers, light,
-                mount.foldedFins());
+                mount.foldedFins() ? RocketFinState.FOLDED : RocketFinState.OPEN);
         }
     }
 }

@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "refmap": "cbcatfix.refmap.json",
   "mixins": [
+    "RadioNodeFactoryMixin",
     "RemovedApRocketStackMixin",
     "RemovedApCreativeMixin",
     "RemovedApNeoForgeCreativeMixin",
@@ -65,7 +66,7 @@
     "RocketFuzingRecipeMixin",
     "RocketMechanicalCraftingMixin",
     "GuidedFuzeItemMixin",
-    "RadarDirectLauncherAimMixin",
+    "RadarLauncherTimingMixin",
     "RocketGroundPlacementMixin",
     "RocketItemStackSizeMixin",
     "RocketDetonationInvoker",
@@ -80,6 +81,7 @@
     "ShellLoadingDropsMixin"
   ],
   "client": [
+    "RadioNodeEditorMixin",
     "FlakImpactFeedbackMixin",
     "FlakImpactSoundMixin",
     "ClusterVisualAccessor",

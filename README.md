@@ -18,6 +18,30 @@ Start with a small steel pod and a matching rocket. The placement preview shows 
 
 The three sizes share a solid propellant. Use a Mechanical Mixer and a Mechanical Press to make it, then choose how much fuel and payload to put in each rocket. The small, medium and large recipes have room for **4, 6 and 8 units** respectively. JEI shows working examples, and the in-game Ponder scenes demonstrate loading and ammunition.
 
+After burnout, heavier rockets lose less speed to air resistance. At the same launch mass, a larger body adds a small drag penalty. All three sizes use the same gravity.
+
+### Redstone rocket racks
+
+Place a **Rocket Rack End** or **Rocket Rack Extension** on a floor, wall or ceiling in either order. Look along the surface to choose the direction, or sneak to reverse it. The brass marks point forward. Pieces connect when their size, direction and mounting side match. No Cannon Mount is required.
+
+Hold a matching extension and aim at the end or any connected section to preview the next piece at the tip. Right-click to add it. Move closer if the tip is out of reach. Sneak to bypass the preview and place manually.
+
+| Rack | Capacity | Minimum extensions | Minimum total length | Clear blocks beyond the last section |
+| --- | ---: | ---: | ---: | ---: |
+| Small | 5 | 0 | 1 | 1 |
+| Medium | 3 | 1 | 2 | 2 |
+| Large | 2 | 2 | 3 | 3 |
+
+You can add more extensions without increasing capacity. Right-click any connected section with a rocket to fill the free slot nearest your cursor. Right-click the body with an empty hand to retrieve the nearest loaded rocket. A Mechanical Arm can load any section of a complete rack. After a cut, sections with their own support stay in place. A rack shortened below its minimum drops its contents.
+
+On a rack, in a pod or in a ground stack, hold a CBC fuze and right-click inside the **yellow zone at the nose**. To fit a Rocket Control Module, right-click inside the **green zone immediately behind it** with the module in hand. The green zone extends from 3 to 9 model pixels behind the tip on all three rocket sizes. The two zones share a boundary. Turn on CBC’s fuze placement hints to see the outlines.
+
+Right-click either zone with an empty hand to remove its component. A Create wrench also removes the module in the green zone. To retrieve the whole rocket with both components and their settings intact, right-click the rear of the body with an empty hand.
+
+The rocket accelerates from its loaded position along the entire rack, including extra sections. The fin facing the rail stays folded until the tail clears the last section. Each side fin folds only toward an occupied neighboring slot. Removing or launching a rocket opens the fins facing its vacated slot. The placement preview uses the same rules. The rocket keeps its speed when it leaves the rack. A control module can steer it from that point on.
+
+Touching parallel racks of the same size facing the same direction share one redstone input. Side contact through extensions counts, even if the ends are offset. Each rising edge launches **one rocket across the group**. The racks take turns in a stable order, skipping empty, incomplete and obstructed racks. Turn off every input before the next pulse. Each rack keeps its own inventory and slot order.
+
 ## Ammunition
 
 Smoke rockets lay down cover. Flak is available for all three rocket sizes and for the heavy autocannon. Large cluster rockets take one of four prepared cluster shells. The rocket's inventory name shows which shell you used, and the individual fuze settings stay with the payload.
@@ -26,7 +50,40 @@ Smoke rockets lay down cover. Flak is available for all three rocket sizes and f
 
 ## Optional controls
 
-Fit a removable Rocket Control Module to choose an external controller. With **Create: Radars**, bind it to a Network Controller to use the selected contact. With **Create: Radiologistics**, right-click the module in the air to tune its radio receiver (channels 0–255). You can also use a module or a rocket containing one on the Main Computer to open the receiver. On the computer, trigger an Antenna Output on the same channel with one of four messages: `up`, `down`, `right`, or `left`. Each command turns relative to the rocket as seen from behind it. Reopen the receiver to check reception at your position. Tuning a module replaces its previous controller binding.
+### Create: Radars
+
+With automatic aiming enabled, a Cannon Mount leads moving contacts using the next rocket’s acceleration, fuel and payload. Launcher spread still applies. This works with or without a Rocket Control Module.
+
+In **Artillery Mode** on Radars 5.1.3, automatic rocket fire waits for the launcher to reach the elevation selected by Radars within 0.15°. If Radars cannot find a suitable high arc, it may still select a low trajectory.
+
+For independent in-flight guidance, bind the module to a Network Controller. Once the rocket clears the launcher, it follows that controller’s selected contact while the motor runs. Fixed redstone racks keep their placed direction and can also launch module-equipped rockets.
+
+### Create: Radiologistics 1.1.4
+
+Right-click a **Rocket Control Module** in the air and choose **Edit node graph**, **Up then down**, **Radio commands** or **Hybrid**. Save in the Radiologistics editor to return to the draft. Save again in the module menu to configure one item. Cancelling the menu leaves the held stack unchanged. Use the editor’s Export and Import buttons to reuse a complete graph. Import replaces the module draft and supports Undo.
+
+Each rocket evaluates its own graph during powered flight after clearing the launcher. The **Up then down** example selects up while `age < 20` and down afterwards. These are turns relative to the rocket. Two launches ten ticks apart change direction ten ticks apart. The **Radio commands** example follows the last direction from the paired computer on the selected channel. **Hybrid** gives a direction button priority while held and resumes the age-based program when released.
+
+| Onboard node | Ports |
+| --- | --- |
+| Rocket ART | `id`, `age` starting at zero, world `x`, `y`, `z`, rotation `pitch`, `yaw` in degrees, `speed` in blocks per tick, previous `memory` |
+| Radio ART | `connected` for a reachable computer, `channel`, received `command` and numeric `value` |
+| Directions ART | `none`, `up`, `down`, `right`, `left` correspond to 0–4 |
+| ART Output | `command` for this tick, optional `memory` for next tick, optional numeric `out` for the computer |
+
+Combine these ports with the editor’s constants, math, comparisons and If nodes. Use exactly one ART Output, up to 64 nodes and 128 connections. For a counter, connect Rocket ART → memory to Add, supply 1 on the other input and connect the result to ART Output → memory. Memory and age survive world saves.
+
+#### Pairing and telemetry
+
+1. Attach an antenna to a **Main Computer**. Right-click the computer with the module or a rocket containing it, choose a channel from 0 to 255 and save. This replaces any radar binding.
+2. In the computer’s Signals section, add **ART Commands** and **Send Signal**. Connect the three matching ports `channel`, `message` and `event`. Use a separate condition on `event` for pulses. Supply the same channel and connect controller buttons to the direction inputs. Simultaneous directions take priority in the order up, down, right, left. When idle the node sends `value` or `none`.
+3. Add **ART Telemetry** to read `count`, `valid`, `id`, `channel`, `age`, `x`, `y`, `z`, `pitch`, `yaw`, `speed` and `out`. Index starts at zero. Leave channel blank for all channels. Each computer receives up to 32 rows sorted by entity ID. Check `valid` and `id` because the row index can change. The server publishes after each tick. Nearby editors refresh previews every five ticks.
+
+A paired module exchanges data in the same dimension within antenna range. Jamming or losing the link clears live input and telemetry. The onboard graph continues. A channel carries one current value, so use distinct channels for independent senders. **Direct radio** removes the graph on save and allows unpaired reception.
+
+Existing scripts still run until explicitly replaced. Existing **Memory Module** graphs can keep reading the `art_rockets` list using `count` and keys such as `0_id`, `0_age` and `0_out`. The new telemetry node works with the antenna alone. Without Radiologistics the editor and radio logic are inactive and saved programs stay on their items.
+
+[Українська інструкція зі схемами](docs/RADIOLOGISTICS_UA.md)
 
 ## Installation
 

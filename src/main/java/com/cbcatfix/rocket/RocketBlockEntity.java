@@ -148,12 +148,7 @@ public class RocketBlockEntity extends FuzedBlockEntity {
         super.setFuze(fuze);
         ItemStack selected = this.getSelectedRocket();
         if (!selected.isEmpty()) {
-            selected.set(
-                CBCDataComponents.FUZE,
-                fuze.isEmpty()
-                    ? ItemContainerContents.EMPTY
-                    : ItemContainerContents.fromItems(List.of(fuze.copyWithCount(1)))
-            );
+            RocketComponents.setAttachment(selected, CBCDataComponents.FUZE, fuze);
         }
         this.setChanged();
     }
@@ -169,12 +164,7 @@ public class RocketBlockEntity extends FuzedBlockEntity {
         super.setTracer(tracer);
         ItemStack selected = this.getSelectedRocket();
         if (!selected.isEmpty()) {
-            selected.set(
-                CBCDataComponents.TRACER,
-                tracer.isEmpty()
-                    ? ItemContainerContents.EMPTY
-                    : ItemContainerContents.fromItems(List.of(tracer.copyWithCount(1)))
-            );
+            RocketComponents.setAttachment(selected, CBCDataComponents.TRACER, tracer);
         }
         this.setChanged();
     }

@@ -8,6 +8,9 @@ import com.cbcatfix.munitions.CbcatFixMunitions;
 import com.cbcatfix.rocket.MountedRocketStorage;
 import com.cbcatfix.rocket.RocketBalance;
 import com.cbcatfix.rocket.RocketGeometry;
+import com.cbcatfix.rocket.RocketRackBlock;
+import com.cbcatfix.rocket.RocketRackSectionItem;
+import com.simibubi.create.foundation.item.ItemDescription;
 import com.dsvv.cbcat.cannon.medium_rocketpod.MediumRocketPodBlock;
 import com.dsvv.cbcat.cannon.medium_rocketpod.breech.MediumRocketPodBreechBlockEntity;
 import com.dsvv.cbcat.cannon.rocketpod.RocketPodBlock;
@@ -24,6 +27,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import rbasamoyai.createbigcannons.base.CBCTooltip;
 import rbasamoyai.createbigcannons.cannons.autocannon.material.AutocannonMaterial;
 
 import java.util.List;
@@ -36,7 +40,28 @@ public final class LauncherTooltips {
 
     @SubscribeEvent
     public static void tooltip(ItemTooltipEvent event) {
-        append(event.getItemStack(), event.getToolTip(), Screen.hasShiftDown());
+        var stack = event.getItemStack();
+        if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof RocketRackBlock rack) {
+            if (!(item instanceof RocketRackSectionItem)) {
+                event.getToolTip().addAll(rackDescription(rack).getCurrentLines());
+            }
+            return;
+        }
+        append(stack, event.getToolTip(), Screen.hasShiftDown());
+    }
+
+    static ItemDescription rackDescription(RocketRackBlock rack) {
+        int length = rack.length();
+        String form = length == 1 ? "single" : "multiple";
+        return new ItemDescription.Builder(CBCTooltip.getPalette())
+            .addSummary(rackText("stats." + form, rack.capacity(), length))
+            .addSummary(rackText("clearance." + form, length))
+            .addSummary(rackText("pulse"))
+            .build();
+    }
+
+    private static String rackText(String key, Object... args) {
+        return Component.translatable("tooltip.cbcatfix.rocket_rack." + key, args).getString();
     }
 
     /** Same presentation path for normal hover and expanded summary. */
@@ -100,7 +125,7 @@ public final class LauncherTooltips {
 
     private static void property(List<Component> lines, String key, Component value) {
         lines.add(Component.literal(" ").append(Component.translatable("tooltip.cbcatfix.launcher." + key)).withStyle(ChatFormatting.GRAY));
-        var palette = rbasamoyai.createbigcannons.base.CBCTooltip.getPalette();
+        var palette = CBCTooltip.getPalette();
         lines.addAll(com.simibubi.create.foundation.item.TooltipHelper.cutStringTextComponent(value.getString(), palette.primary(), palette.highlight(), 2));
     }
     private static String number(double value) {
