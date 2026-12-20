@@ -39,7 +39,7 @@ public final class CbcatFixConfig {
 
     public static final ModConfigSpec.DoubleValue HEAVY_HE_BLOCK_POWER = effectSetting("fix.bigCannon.heavyHe", "blockExplosionPower", BalanceDefaults.HEAVY_HE_BLOCK_POWER, 0, 32);
     public static final ModConfigSpec.DoubleValue HEAVY_HE_ENTITY_POWER = effectSetting("fix.bigCannon.heavyHe", "entityExplosionPower", BalanceDefaults.HEAVY_HE_ENTITY_POWER, 0, 32);
-    public static final ModConfigSpec.IntValue FLAK_FRAGMENT_COUNT = intEffectSetting("fix.bigCannon.flak", "fragmentCount", 160, 0, 512);
+    public static final ModConfigSpec.IntValue FLAK_FRAGMENT_COUNT = intEffectSetting("fix.bigCannon.flak", "fragmentCount", 200, 0, 512);
     public static final ModConfigSpec.DoubleValue FLAK_ENTITY_POWER = effectSetting("fix.bigCannon.flak", "entityExplosionPower", BalanceDefaults.FLAK_ENTITY_POWER, 0, 32);
     public static final ModConfigSpec.DoubleValue HEAVY_HE_MAX_SPEED = effectSetting("fix.bigCannon.heavyHe", "maximumSpeedBlocksPerTick", BalanceDefaults.HEAVY_HE_MAX_SPEED, 0.1, 20);
     public static final ModConfigSpec.DoubleValue AUTOCANNON_HE_EXPLOSION_SCALE = effectSetting("cbcAt.autocannon.he", "cbcFlakExplosionScale", BalanceDefaults.AUTOCANNON_HE_EXPLOSION_SCALE, 0, 10);
@@ -74,16 +74,16 @@ public final class CbcatFixConfig {
     public static final ModConfigSpec.DoubleValue CLUSTER_ROCKET_MAX_SPEED = effectSetting("fix.rockets.cluster", "maximumReleaseSpeed", 4, 0.1, 20);
 
     public static final MunitionSettings HEAVY_AUTOCANNON_FLAK = munitionSettings("fix.heavyAutocannon.flak", BalanceDefaults.HEAVY_AUTOCANNON_HE);
-    public static final ModConfigSpec.IntValue HEAVY_FLAK_FRAGMENT_COUNT = intEffectSetting("fix.heavyAutocannon.flak", "fragmentCount", 64, 0, 256);
+    public static final ModConfigSpec.IntValue HEAVY_FLAK_FRAGMENT_COUNT = intEffectSetting("fix.heavyAutocannon.flak", "fragmentCount", 80, 0, 256);
     public static final ModConfigSpec.DoubleValue HEAVY_FLAK_ENTITY_POWER = effectSetting("fix.heavyAutocannon.flak", "entityExplosionPower", 1, 0, 32);
-    public static final ModConfigSpec.DoubleValue SMALL_FLAK_BLOCK_POWER = effectSetting("fix.flakAirburst", "smallBlockExplosionPower", 1, 0, 8);
-    public static final ModConfigSpec.DoubleValue MEDIUM_FLAK_BLOCK_POWER = effectSetting("fix.flakAirburst", "mediumBlockExplosionPower", 1.5, 0, 8);
-    public static final ModConfigSpec.DoubleValue LARGE_FLAK_BLOCK_POWER = effectSetting("fix.flakAirburst", "largeBlockExplosionPower", 2, 0, 8);
+    public static final ModConfigSpec.DoubleValue SMALL_FLAK_BLOCK_POWER = effectSetting("fix.flakAirburst", "smallBlockExplosionPower", 0.5, 0, 8);
+    public static final ModConfigSpec.DoubleValue MEDIUM_FLAK_BLOCK_POWER = effectSetting("fix.flakAirburst", "mediumBlockExplosionPower", 1, 0, 8);
+    public static final ModConfigSpec.DoubleValue LARGE_FLAK_BLOCK_POWER = effectSetting("fix.flakAirburst", "largeBlockExplosionPower", 1.5, 0, 8);
     public static final ModConfigSpec.DoubleValue FLAK_CONE = effectSetting("fix.flakAirburst", "coneHalfAngleDegrees", 22, 0, 85);
     public static final ModConfigSpec.DoubleValue FLAK_FRAGMENT_SPEED = effectSetting("fix.flakAirburst", "fragmentSpeed", 18, 0.1, 20);
-    public static final ModConfigSpec.DoubleValue SMALL_FLAK_MAX_DISTANCE = effectSetting("fix.flakAirburst", "smallMaximumTravelDistance", 5, 1, 512);
-    public static final ModConfigSpec.DoubleValue MEDIUM_FLAK_MAX_DISTANCE = effectSetting("fix.flakAirburst", "mediumMaximumTravelDistance", 10, 1, 512);
-    public static final ModConfigSpec.DoubleValue LARGE_FLAK_MAX_DISTANCE = effectSetting("fix.flakAirburst", "largeMaximumTravelDistance", 20, 1, 512);
+    public static final ModConfigSpec.DoubleValue SMALL_FLAK_MAX_DISTANCE = effectSetting("fix.flakAirburst", "smallMaximumTravelDistance", 7, 1, 512);
+    public static final ModConfigSpec.DoubleValue MEDIUM_FLAK_MAX_DISTANCE = effectSetting("fix.flakAirburst", "mediumMaximumTravelDistance", 14, 1, 512);
+    public static final ModConfigSpec.DoubleValue LARGE_FLAK_MAX_DISTANCE = effectSetting("fix.flakAirburst", "largeMaximumTravelDistance", 26, 1, 512);
     public static final ModConfigSpec.DoubleValue FLAK_ENERGY_LOSS = effectSetting("fix.flakAirburst", "penetrationEnergyLossMultiplier", 3, 1, 16);
     public static final ModConfigSpec.DoubleValue FLAK_MIN_ENERGY = effectSetting("fix.flakAirburst", "minimumEnergyFraction", 0.1, 0.001, 1);
     public static final ModConfigSpec.DoubleValue FLAK_STRONG_ARMOR = effectSetting("fix.flakAirburst", "stoppingArmorToughness", 8, 0.1, 1000);
@@ -92,7 +92,26 @@ public final class CbcatFixConfig {
 
     public static final ModConfigSpec.IntValue SMALL_FLAK_FRAGMENT_COUNT = intEffectSetting("fix.smallFlak", "fragmentCount", 32, 0, 256);
     public static final ModConfigSpec.DoubleValue SMALL_FLAK_ENTITY_POWER = effectSetting("fix.smallFlak", "entityExplosionPower", 0.5, 0, 32);
+    public static final ModConfigSpec.DoubleValue SMALL_FLAK_DAMAGE = effectSetting("fix.smallFlak", "fragmentDamage", 3, 0, 1000);
+    public static final ModConfigSpec.DoubleValue MEDIUM_FLAK_DAMAGE = effectSetting("fix.heavyAutocannon.flak", "fragmentDamage", 5, 0, 1000);
+    public static final ModConfigSpec.DoubleValue LARGE_FLAK_DAMAGE = effectSetting("fix.bigCannon.flak", "fragmentDamage", 7, 0, 1000);
+    private static final ModConfigSpec.IntValue FLAK_REVISION = intEffectSetting("fix.flakAirburst", "balanceRevision", 0, 0, 1);
     public static final ModConfigSpec SPEC = BUILDER.build();
+
+    /** Upgrade only the complete previous preset. A server that tuned any of these values keeps its set. */
+    public static void upgradeFlakDefaults(net.neoforged.neoforge.event.server.ServerStartingEvent event) {
+        if (!SPEC.isLoaded() || FLAK_REVISION.get() != 0) return;
+        if (FLAK_FRAGMENT_COUNT.get() == 160 && HEAVY_FLAK_FRAGMENT_COUNT.get() == 64
+            && SMALL_FLAK_MAX_DISTANCE.get() == 5 && MEDIUM_FLAK_MAX_DISTANCE.get() == 10 && LARGE_FLAK_MAX_DISTANCE.get() == 20
+            && SMALL_FLAK_BLOCK_POWER.get() == 1 && MEDIUM_FLAK_BLOCK_POWER.get() == 1.5 && LARGE_FLAK_BLOCK_POWER.get() == 2) {
+            for (var count : java.util.List.of(HEAVY_FLAK_FRAGMENT_COUNT, FLAK_FRAGMENT_COUNT)) count.set(count.getDefault());
+            for (var setting : java.util.List.of(SMALL_FLAK_MAX_DISTANCE, MEDIUM_FLAK_MAX_DISTANCE, LARGE_FLAK_MAX_DISTANCE,
+                SMALL_FLAK_BLOCK_POWER, MEDIUM_FLAK_BLOCK_POWER, LARGE_FLAK_BLOCK_POWER)) setting.set(setting.getDefault());
+            com.cbcatfix.CbcatFix.LOGGER.info("Updated previous FLAK defaults to the 1.2.0.84 preset");
+        }
+        FLAK_REVISION.set(1);
+        SPEC.save();
+    }
 
     private static ModConfigSpec.DoubleValue gameplay(String category, String name, double initial, double min, double max, String comment) {
         for (String part : category.split("\\.")) BUILDER.push(part);
@@ -292,6 +311,10 @@ public final class CbcatFixConfig {
             case "addedRecoil" -> "Additional native big-cannon recoil.";
             case "blockExplosionPower" -> "Explosion strength against terrain, subject to CBC damage restrictions.";
             case "entityExplosionPower" -> "Explosion strength against entities.";
+            case "balanceRevision" -> "Version of the applied FLAK defaults. Set to 1 to keep a manually selected legacy preset.";
+            case "fragmentDamage" -> "Maximum damage per fragment at the burst center, before armor and the datapack multiplier.";
+            case "fragmentCount" -> "Fragments per charge. One burst supports up to 1024 fragments.";
+            case "coneHalfAngleDegrees" -> "Half-angle of the forward 60% of a FLAK burst.";
             case "shrapnelCount", "burstParticleProjectileCount" -> "Number of native fragment projectiles per detonation.";
             case "maximumSpeedBlocksPerTick" -> "Projectile speed cap in blocks per tick.";
             case "cbcFlakExplosionScale", "cbcFlakBlockExplosionScale", "cbcFlakEntityExplosionScale" -> "Multiplier applied to the corresponding CBC flak explosion property.";

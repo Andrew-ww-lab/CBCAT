@@ -1,7 +1,6 @@
 package com.cbcatfix.munitions;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundExplodePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,9 +37,9 @@ public final class AirburstExplosion extends CustomExplosion.Impl {
     @Override public void sendExplosionToClient(ServerPlayer player) {
         if (player.distanceToSqr(x, y, z) >= 250000) return;
         // Vanilla's packet supports explicit particles/sound and authoritative block updates/knockback.
-        // No second CBC FLAK packet: its fixed-size cloud would duplicate and dwarf this compact flash.
+        // The tracked burst adds a caliber-sized flash. A small core is also visible beyond it.
         player.connection.send(new ClientboundExplodePacket(x, y, z, 0.5f, getToBlow(),
-            getHitPlayers().getOrDefault(player, Vec3.ZERO), interaction, ParticleTypes.FLASH, ParticleTypes.FLASH,
+            getHitPlayers().getOrDefault(player, Vec3.ZERO), interaction, CbcatFixMunitions.FLAK_PARTICLE.get(), CbcatFixMunitions.FLAK_PARTICLE.get(),
             CBCRegistryUtils.getSoundEventRegistry().wrapAsHolder(CBCSoundEvents.FLAK_ROUND_EXPLOSION.getMainEvent())));
     }
 

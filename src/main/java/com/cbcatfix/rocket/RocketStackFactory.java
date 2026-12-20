@@ -45,7 +45,7 @@ public final class RocketStackFactory {
 
     public static ItemStack create(Item rocket, Item warhead, int payloadCount, int fuelTicks, boolean lightweight) {
         ItemStack result = rocket.getDefaultInstance();
-        ItemStack storedWarhead = warhead.getDefaultInstance().copyWithCount(Math.clamp(payloadCount, 1, 2));
+        ItemStack storedWarhead = warhead.getDefaultInstance().copyWithCount(Math.clamp(payloadCount, MIN_CHARGES, MAX_CHARGES));
         result.set(CBCDataComponents.PROJECTILE, ItemContainerContents.fromItems(List.of(storedWarhead)));
         int safeFuelTicks = Math.clamp(fuelTicks, 0, com.cbcatfix.balance.BalanceDefaults.MAX_FUEL_TICKS);
         result.set(DataComponentRegistry.ROCKET_FUEL, (byte) Math.min(safeFuelTicks, 127));

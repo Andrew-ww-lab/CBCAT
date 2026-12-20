@@ -1,57 +1,96 @@
 package com.cbcatfix.client;
 
+import com.cbcatfix.config.CbcatFixConfig;
 import com.cbcatfix.munitions.CbcatFixMunitions;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
-import java.lang.ref.WeakReference;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.phys.Vec3;
 import rbasamoyai.createbigcannons.CBCClientCommon;
+import rbasamoyai.createbigcannons.block_armor_properties.BlockArmorPropertiesHandler;
 import rbasamoyai.createbigcannons.block_hit_effects.BlockHitEffectsHandler;
-import rbasamoyai.createbigcannons.index.CBCSoundEvents;
+import rbasamoyai.createbigcannons.config.CBCConfigs;
+import rbasamoyai.createbigcannons.effects.particles.impacts.SparkBurstParticleData;
+import rbasamoyai.createbigcannons.effects.particles.smoke.FlakSmokeParticleData;
 import rbasamoyai.createbigcannons.network.ClientboundPlayBlockHitEffectPacket;
 
-/** Limits only our native CBC impact callbacks; CBC retains all material/particle selection. */
+import java.lang.ref.WeakReference;
+
+/** Supplement CBC's material effects and group nearby hits in one audio report. */
 public final class FlakImpactFeedback {
     private static WeakReference<ClientLevel> world = new WeakReference<>(null);
+    private static final Vec3[] audible = new Vec3[4];
     private static long tick;
     private static int visuals, sounds;
-    private static boolean processing;
+    private static Vec3 impact;
     private FlakImpactFeedback() {}
 
     public static boolean begin(ClientboundPlayBlockHitEffectPacket packet) {
-        processing = packet.entityType() == CbcatFixMunitions.FLAK_FRAGMENT_BURST.get();
-        if (!processing) return true;
+        impact = null;
+        if (packet.entityType() != CbcatFixMunitions.FLAK_FRAGMENT_BURST.get()) return true;
         var level = Minecraft.getInstance().level;
-        if (level == null) { processing = false; return false; }
+        if (level == null) return false;
         if (world.get() != level || tick != level.getGameTime()) {
             if (world.get() != level) world = new WeakReference<>(level);
             tick = level.getGameTime();
-            visuals = 0;
-            sounds = 0;
+            visuals = sounds = 0;
         }
-        int limit = switch (CBCClientCommon.getParticleStatus()) {
+        var status = CBCClientCommon.getParticleStatus();
+        int limit = switch (status) {
             case ALL -> 32;
             case DECREASED -> 16;
             default -> 8;
         };
-        if (visuals++ >= limit) { processing = false; return false; }
-        if (rbasamoyai.createbigcannons.config.CBCConfigs.client().showProjectileImpacts.get()) {
-            var material = BlockHitEffectsHandler.getBlockProperties(packet.blockState());
-            boolean nativeSparks = material != null && (packet.deflect() ? material.deflectParticles() : material.impactParticles())
-                .stream().anyMatch(particle -> particle instanceof rbasamoyai.createbigcannons.effects.particles.impacts.SparkBurstParticleData);
-            var direction = new net.minecraft.world.phys.Vec3(packet.dx(), packet.dy(), packet.dz()).normalize().scale(.35);
-            if (!nativeSparks) level.addParticle(
-                new rbasamoyai.createbigcannons.effects.particles.impacts.SparkBurstParticleData(1f, .78f, .4f, false, 4),
-                packet.x(), packet.y(), packet.z(), direction.x, direction.y, direction.z);
-            // Small CBC smoke puffs, rather than the large native debris-smoke burst emitter.
-            for (int i = 0; i < 2; i++) level.addParticle(
-                new rbasamoyai.createbigcannons.effects.particles.smoke.FlakSmokeParticleData(10 + i * 3, .45f),
-                packet.x(), packet.y(), packet.z(), direction.x * .15, .025 + i * .015, direction.z * .15);
-            // CBC's fallback material has no impact sound.
-            if (material == null && allowSound())
-                CBCSoundEvents.PROJECTILE_IMPACT.playAt(level, packet.x(), packet.y(), packet.z(), .35f, 1.4f, false);
+        if (visuals++ >= limit) return false;
+        impact = new Vec3(packet.x(), packet.y(), packet.z());
+        if (!CBCConfigs.client().showProjectileImpacts.get()) return true;
+        var state = packet.blockState();
+        var material = BlockHitEffectsHandler.getBlockProperties(state);
+        var direction = new Vec3(packet.dx(), packet.dy(), packet.dz()).normalize();
+        var pos = BlockPos.containing(impact.subtract(direction.scale(.001)));
+        var sound = state.getSoundType(level, pos, null);
+        boolean metal = sound == SoundType.METAL || sound == SoundType.ANVIL || sound == SoundType.COPPER;
+        boolean armored = metal && BlockArmorPropertiesHandler.getProperties(state).toughness(level, state, pos, true)
+            >= CbcatFixConfig.value(CbcatFixConfig.FLAK_STRONG_ARMOR);
+        if (status != ParticleStatus.MINIMAL) {
+            if (metal) {
+                boolean nativeSparks = material != null && (packet.deflect() ? material.deflectParticles() : material.impactParticles())
+                    .stream().anyMatch(SparkBurstParticleData.class::isInstance);
+                if (!nativeSparks || armored) level.addParticle(
+                    new SparkBurstParticleData(1f, .8f, armored ? .62f : .35f, false, armored ? 7 : 4),
+                    impact.x, impact.y, impact.z, direction.x * .35, direction.y * .35, direction.z * .35);
+            } else {
+                // Block particles inherit the actual glass, wood, soil or modded material sprite.
+                var chips = new BlockParticleOption(ParticleTypes.BLOCK, state);
+                int count = status == ParticleStatus.ALL ? 4 : 2;
+                for (int i = 0; i < count; i++) {
+                    var velocity = direction.scale(.15).offsetRandom(level.random, .14f);
+                    level.addParticle(chips, impact.x, impact.y, impact.z, velocity.x, velocity.y, velocity.z);
+                }
+                if (sound != SoundType.GLASS) level.addParticle(new FlakSmokeParticleData(10, .45f),
+                    impact.x, impact.y, impact.z, direction.x * .05, .025, direction.z * .05);
+            }
+        }
+        if ((armored || material == null) && allowSound()) {
+            level.playLocalSound(impact.x, impact.y, impact.z, armored ? SoundEvents.ANVIL_HIT : sound.getHitSound(),
+                SoundSource.BLOCKS, armored ? .22f : .35f, armored ? 1.7f : 1.25f, false);
         }
         return true;
     }
-    public static void end() { processing = false; }
-    public static boolean allowSound() { return !processing || sounds++ < 4; }
+
+    public static void end() { impact = null; }
+
+    public static boolean allowSound() {
+        if (impact == null) return true;
+        if (sounds >= audible.length) return false;
+        for (int i = 0; i < sounds; i++) if (audible[i].distanceToSqr(impact) < 9) return false;
+        audible[sounds++] = impact;
+        return true;
+    }
 }

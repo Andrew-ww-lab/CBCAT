@@ -1,5 +1,8 @@
 package com.cbcatfix.munitions;
 
+import com.dsvv.cbcat.registry.DataComponentRegistry;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.Position;
@@ -12,15 +15,15 @@ import rbasamoyai.createbigcannons.munitions.config.components.EntityDamagePrope
 import com.cbcatfix.rocket.RocketPayloadAccess;
 
 public class BigClusterRocketProjectile extends AbstractMediumFuzedRocket<AbstractHeavyAutocannonProjectile> {
-    private net.minecraft.world.item.ItemStack payload = net.minecraft.world.item.ItemStack.EMPTY;
-    public void setPayload(net.minecraft.world.item.ItemStack stack) { payload = stack.copy(); }
+    private ItemStack payload = ItemStack.EMPTY;
+    public void setPayload(ItemStack stack) { payload = stack.copy(); }
     @Override public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.put("ClusterPayload", payload.saveOptional(level().registryAccess()));
     }
     @Override public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        payload = net.minecraft.world.item.ItemStack.parseOptional(level().registryAccess(), tag.getCompound("ClusterPayload"));
+        payload = ItemStack.parseOptional(level().registryAccess(), tag.getCompound("ClusterPayload"));
     }
     public BigClusterRocketProjectile(EntityType<? extends BigClusterRocketProjectile> type, Level level) {
         super(type, level, 1.0d, 9.0d, null);
@@ -40,14 +43,12 @@ public class BigClusterRocketProjectile extends AbstractMediumFuzedRocket<Abstra
 
     @Override
     protected void detonate(Position pos) {
-        if (!level().isClientSide()) { setPos(pos.x(), pos.y(), pos.z());
-            String type = payload.get(com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_PROJECTILE);
-            if (type != null) {
-                var saved = payload.getOrDefault(com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_FUZES, net.minecraft.world.item.component.ItemContainerContents.EMPTY);
-                var originals = saved.stream().toList();
-                var fuzes = new net.minecraft.world.item.ItemStack[((RocketPayloadAccess)this).cbcatfix$getPayloadCount() > 1 ? 16 : 8];
-                for (int i = 0; i < fuzes.length; i++) fuzes[i] = originals.isEmpty() ? net.minecraft.world.item.ItemStack.EMPTY : originals.get(i % originals.size()).copy();
-                ClusterEffect.releaseRocket(this, type, fuzes);
-            } }
+        if (level().isClientSide()) return;
+        String type = payload.get(DataComponentRegistry.CLUSTER_PROJECTILE);
+        if (type == null) return;
+        setPos(pos.x(), pos.y(), pos.z());
+        var saved = payload.getOrDefault(DataComponentRegistry.CLUSTER_FUZES, ItemContainerContents.EMPTY);
+        int charges = ((RocketPayloadAccess) this).cbcatfix$getPayloadCount();
+        ClusterEffect.releaseRocket(this, type, ClusterPayload.rocketFuzes(saved, charges));
     }
 }

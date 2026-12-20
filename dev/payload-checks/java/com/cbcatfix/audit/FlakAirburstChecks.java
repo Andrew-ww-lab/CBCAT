@@ -40,13 +40,16 @@ final class FlakAirburstChecks {
                 var bursts = level.getEntitiesOfClass(ShrapnelBurst.class, bounds);
                 require(bursts.size() == 1, "one airburst despite repeated rocket detonation");
                 var burst = bursts.getFirst();
-                require(((FlakFragmentBurst)burst).getMaximumTravelDistance() == (large ? 20 : 10), "range follows caliber, not payload count");
-                require(burst.getSubProjectileCount() == (large ? 160 : 64) * payload, "FLAK fragment count");
+                require(((FlakFragmentBurst)burst).getMaximumTravelDistance() == (large ? 26 : 14), "range follows caliber, not payload count");
+                require(burst.getSubProjectileCount() == (large ? 200 : 80) * payload, "FLAK fragment count");
+                int forward = 0, rear = 0;
                 for (var fragment : burst.getSubProjectiles()) {
                     var v = new Vec3(fragment.velocity()[0], fragment.velocity()[1], fragment.velocity()[2]);
                     require(Math.abs(v.length() - 18) < 1e-5, "FLAK fixed fragment speed");
-                    require(v.normalize().y >= Math.cos(Math.toRadians(com.cbcatfix.config.CbcatFixConfig.value(com.cbcatfix.config.CbcatFixConfig.FLAK_CONE))) - 1e-5, "FLAK forward cone");
+                    if (v.normalize().y >= Math.cos(Math.toRadians(com.cbcatfix.config.CbcatFixConfig.value(com.cbcatfix.config.CbcatFixConfig.FLAK_CONE)))) forward++;
+                    else if (v.y < 0) rear++;
                 }
+                require(forward * 10 == burst.getSubProjectileCount() * 6 && rear * 10 == burst.getSubProjectileCount(), "60/30/10 distribution");
                 require(level.getEntitiesOfClass(rbasamoyai.createbigcannons.munitions.autocannon.ap_round.APAutocannonProjectile.class,bounds).isEmpty(), "no AP round cloud");
                 burst.discard();
             }
@@ -55,13 +58,14 @@ final class FlakAirburstChecks {
         var detonate = HeavyFlakProjectile.class.getDeclaredMethod("detonate", net.minecraft.core.Position.class);
         detonate.setAccessible(true);detonate.invoke(shell,origin);detonate.invoke(shell,origin);
         var bursts = level.getEntitiesOfClass(ShrapnelBurst.class,bounds);
-        require(bursts.size()==1 && bursts.getFirst().getSubProjectileCount()==64,"heavy shell uses same smaller airburst once");
+        require(bursts.size()==1 && bursts.getFirst().getSubProjectileCount()==80,"heavy shell uses same smaller airburst once");
         var fragmentBurst = bursts.getFirst();
         var spawnBuffer = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
         var received = CbcatFixMunitions.FLAK_FRAGMENT_BURST.get().create(level);
         try {
             ((FlakFragmentBurst)fragmentBurst).writeSpawnData(spawnBuffer);
             received.readSpawnData(spawnBuffer);
+            require(received.getCaliber() == FlakCaliber.MEDIUM, "spawn retains caliber");
             require(received.getMaximumTravelDistance() == ((FlakFragmentBurst)fragmentBurst).getMaximumTravelDistance(), "spawn retains caliber range");
             require(received.getSubProjectileCount() == fragmentBurst.getSubProjectileCount(), "initial spawn includes all fragments");
             for (int index=0;index<received.getSubProjectileCount();index++) {
@@ -91,7 +95,9 @@ final class FlakAirburstChecks {
         for (var axis : java.util.List.of(new Vec3(1,0,0),new Vec3(0,-1,0),new Vec3(0,0,-1))) {
             for (int i=0;i<=20;i++) {
                 var v=FlakEffect.fragmentVelocity(axis,i/20.0,i/21.0);
-                require(v.normalize().dot(axis)>=Math.cos(Math.toRadians(com.cbcatfix.config.CbcatFixConfig.value(com.cbcatfix.config.CbcatFixConfig.FLAK_CONE)))-1e-8,"arbitrary-axis cone");
+                double dot=v.normalize().dot(axis);
+                double cone=Math.cos(Math.toRadians(com.cbcatfix.config.CbcatFixConfig.value(com.cbcatfix.config.CbcatFixConfig.FLAK_CONE)));
+                require(i<12 ? dot>=cone : i<18 ? dot<=cone+1e-8 && dot>=0 : dot<=1e-8,"arbitrary-axis bands");
             }
         }
         var probe=CbcatFixMunitions.FLAK_FRAGMENT_BURST.get().create(level);
@@ -132,7 +138,8 @@ final class FlakAirburstChecks {
             ((com.cbcatfix.mixin.RocketDetonationInvoker)small).cbcatfix$detonate(origin);
             ((com.cbcatfix.mixin.RocketDetonationInvoker)small).cbcatfix$detonate(origin);
             var smallBursts=level.getEntitiesOfClass(rbasamoyai.createbigcannons.munitions.autocannon.flak.FlakBurst.class,bounds);
-            require(smallBursts.size()==1 && !(smallBursts.getFirst() instanceof FlakFragmentBurst), "small rocket releases one native CBC flak burst");
+            require(smallBursts.size()==1 && smallBursts.getFirst() instanceof FlakFragmentBurst burst
+                && burst.getCaliber()==FlakCaliber.SMALL && burst.getSubProjectileCount()==32*payload, "small rocket uses the shared FLAK burst");
             smallBursts.forEach(net.minecraft.world.entity.Entity::discard);
         }
         return checks + FlakCoverChecks.run(level, origin) + AirburstLifecycleChecks.run(level, origin);

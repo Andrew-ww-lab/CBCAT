@@ -152,7 +152,7 @@ public abstract class RocketMechanicalCraftingMixin extends ShapedRecipe {
                 // Preserve each set in crafter order, including unoccupied fuze positions.
                 var component = com.dsvv.cbcat.registry.DataComponentRegistry.CLUSTER_FUZES;
                 var originals = clean.getOrDefault(component, ItemContainerContents.EMPTY).stream().toList();
-                for (int index = 0; index < 8; index++)
+                for (int index = 0; index < com.cbcatfix.munitions.ClusterPayload.SUBMUNITION_COUNT; index++)
                     clusterFuzes.add(index < originals.size() ? originals.get(index).copy() : ItemStack.EMPTY);
                 clean.remove(component);
             }

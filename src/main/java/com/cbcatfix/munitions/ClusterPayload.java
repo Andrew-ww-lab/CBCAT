@@ -1,5 +1,6 @@
 package com.cbcatfix.munitions;
 
+import com.cbcatfix.rocket.RocketStackFactory;
 import com.dsvv.cbcat.registry.DataComponentRegistry;
 import com.dsvv.cbcat.registry.ExtraDataRegister;
 import net.minecraft.world.item.ItemStack;
@@ -47,7 +48,7 @@ public final class ClusterPayload {
             var copy = rocket.copy();
             var payload = copy.getOrDefault(CBCDataComponents.PROJECTILE, ItemContainerContents.EMPTY).copyOne();
             payload.set(DataComponentRegistry.CLUSTER_PROJECTILE, type);
-            payload.set(DataComponentRegistry.CLUSTER_FUZES, ItemContainerContents.fromItems(java.util.Collections.nCopies(8,
+            payload.set(DataComponentRegistry.CLUSTER_FUZES, ItemContainerContents.fromItems(java.util.Collections.nCopies(SUBMUNITION_COUNT,
                 new ItemStack(rbasamoyai.createbigcannons.index.CBCItems.IMPACT_FUZE.get()))));
             copy.set(CBCDataComponents.PROJECTILE, ItemContainerContents.fromItems(java.util.List.of(identify(payload))));
             variants.add(copy);
@@ -59,7 +60,7 @@ public final class ClusterPayload {
         var result = new ArrayList<ItemStack>();
         for (String type : ACTIVE_TYPES) {
             var stack = SHELLS.get(type).get().getDefaultInstance();
-            stack.set(DataComponentRegistry.CLUSTER_FUZES, ItemContainerContents.fromItems(java.util.Collections.nCopies(8,
+            stack.set(DataComponentRegistry.CLUSTER_FUZES, ItemContainerContents.fromItems(java.util.Collections.nCopies(SUBMUNITION_COUNT,
                 new ItemStack(rbasamoyai.createbigcannons.index.CBCItems.IMPACT_FUZE.get()))));
             result.add(stack);
             result.add(com.cbcatfix.munitions.loading.ShellLoading.withMode(stack, "charged"));
@@ -99,8 +100,17 @@ public final class ClusterPayload {
         return result;
     }
 
+    static ItemStack[] rocketFuzes(ItemContainerContents saved, int charges) {
+        int count = Math.clamp(charges, RocketStackFactory.MIN_CHARGES, RocketStackFactory.MAX_CHARGES);
+        // Keep the crafter's slot order, including empty slots. Older rockets may store a single set.
+        return normalizeFuzes(saved.stream().toArray(ItemStack[]::new), count * SUBMUNITION_COUNT);
+    }
+
     public static ItemStack[] normalizeFuzes(ItemStack[] previous) {
-        int count = SUBMUNITION_COUNT;
+        return normalizeFuzes(previous, SUBMUNITION_COUNT);
+    }
+
+    private static ItemStack[] normalizeFuzes(ItemStack[] previous, int count) {
         if (previous.length == count) return previous;
         var fuzes = new ItemStack[count];
         for (int slot = 0; slot < fuzes.length; slot++) {

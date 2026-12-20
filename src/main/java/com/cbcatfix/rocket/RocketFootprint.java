@@ -32,25 +32,42 @@ final class RocketFootprint {
     }
 
     static void place(Level level, BlockPos root, Direction facing, RocketBalance.Tier tier) {
-        BlockState extension = CbcatFixMunitions.ROCKET_BODY_EXTENSION.get().defaultBlockState()
-            .setValue(RocketBodyExtensionBlock.FACING, facing)
-            .setValue(RocketBodyExtensionBlock.TIER, tier.ordinal())
-            .setValue(
-                RocketBodyExtensionBlock.INDEPENDENT,
-                level.getBlockState(root).hasProperty(RocketBlock.INDEPENDENT)
-                    && level.getBlockState(root).getValue(RocketBlock.INDEPENDENT)
-            );
+        BlockState extension = extension(level.getBlockState(root), facing, tier);
         for (int segment = 1; segment < (int) RocketGeometry.bodyLength(tier); segment++) {
             level.setBlock(root.relative(facing, segment), extension, 11);
         }
     }
 
+    private static BlockState extension(BlockState root, Direction facing, RocketBalance.Tier tier) {
+        return CbcatFixMunitions.ROCKET_BODY_EXTENSION.get().defaultBlockState()
+            .setValue(RocketBodyExtensionBlock.FACING, facing)
+            .setValue(RocketBodyExtensionBlock.TIER, tier.ordinal())
+            .setValue(RocketBodyExtensionBlock.INDEPENDENT,
+                root.hasProperty(RocketBlock.INDEPENDENT) && root.getValue(RocketBlock.INDEPENDENT));
+    }
+
+    static void fillGaps(Level level, BlockPos root, BlockState state) {
+        Direction facing = state.getValue(RocketBlock.FACING);
+        RocketBalance.Tier tier = RocketBlock.tier(state);
+        for (int segment = 1; segment < RocketGeometry.bodyLength(tier); segment++) {
+            BlockPos position = root.relative(facing, segment);
+            BlockState current = level.getBlockState(position);
+            if (current.isAir()) level.setBlock(position, extension(state, facing, tier), 11);
+            else if (!matches(current, facing, tier)) break;
+        }
+    }
+
+    static boolean matches(BlockState state, Direction facing, RocketBalance.Tier tier) {
+        return state.is(CbcatFixMunitions.ROCKET_BODY_EXTENSION.get())
+            && state.getValue(RocketBodyExtensionBlock.FACING) == facing && RocketBlock.tier(state) == tier;
+    }
+
     static void remove(Level level, BlockPos root, Direction facing, RocketBalance.Tier tier) {
         for (int segment = 1; segment < (int) RocketGeometry.bodyLength(tier); segment++) {
             BlockPos position = root.relative(facing, segment);
-            if (level.getBlockState(position).is(CbcatFixMunitions.ROCKET_BODY_EXTENSION.get())) {
-                level.removeBlock(position, false);
-            }
+            BlockState state = level.getBlockState(position);
+            if (state.getBlock() instanceof RocketBlock) break;
+            if (matches(state, facing, tier)) level.removeBlock(position, false);
         }
     }
 }

@@ -1,6 +1,9 @@
 package com.cbcatfix.munitions;
 
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.Vec3;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst.SubProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.particles.ParticleOptions;
 import rbasamoyai.createbigcannons.munitions.autocannon.flak.FlakBurst;
@@ -12,9 +15,23 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
     private static final double BLOCK_DAMAGE_SCALE = 0.25;
 
     private static final int MAX_CONTACTS_PER_TICK = 128;
-    private final java.util.Map<rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst.SubProjectile, Double> traveledDistances = new java.util.IdentityHashMap<>();
+    private final java.util.Map<SubProjectile, Double> traveledDistances = new java.util.IdentityHashMap<>();
 
-    private double maximumTravelDistance = com.cbcatfix.config.CbcatFixConfig.value(com.cbcatfix.config.CbcatFixConfig.LARGE_FLAK_MAX_DISTANCE);
+    private final LongOpenHashSet impactBlocks = new LongOpenHashSet();
+    private FlakCaliber caliber = FlakCaliber.LARGE;
+    private double maximumTravelDistance = caliber.range();
+
+    public FlakCaliber getCaliber() { return caliber; }
+
+    public void setCaliber(FlakCaliber caliber) {
+        this.caliber = caliber;
+        setMaximumTravelDistance(caliber.range());
+    }
+
+    private double distanceFactor(SubProjectile fragment) {
+        double fraction = Math.clamp(traveledDistances.getOrDefault(fragment, 0.0) / maximumTravelDistance, 0, 1);
+        return 1 - .75 * fraction * fraction;
+    }
 
     public double getMaximumTravelDistance() { return maximumTravelDistance; }
     public void setMaximumTravelDistance(double distance) {
@@ -35,6 +52,7 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
     /** Include fragments in entity spawn: RPL's first periodic sync can precede tracking. */
     @Override public void writeSpawnData(net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         buffer.writeVarInt(age);
+        buffer.writeEnum(caliber);
         buffer.writeDouble(maximumTravelDistance);
         buffer.writeVarInt(getInitialFragmentCount());
         buffer.writeVarInt(getSubProjectileCount());
@@ -47,10 +65,12 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
 
     @Override public void readSpawnData(net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         age = buffer.readVarInt();
+        caliber = buffer.readEnum(FlakCaliber.class);
+        clientEffectAge = age;
         setMaximumTravelDistance(buffer.readDouble());
         initialFragmentCount = buffer.readVarInt();
         int count = buffer.readVarInt();
-        if (count < 0 || count > 1024) throw new IllegalArgumentException("Invalid FLAK fragment count: " + count);
+        if (count < 0 || count > FlakCaliber.MAX_FRAGMENTS) throw new IllegalArgumentException("Invalid FLAK fragment count: " + count);
         getSubProjectiles().clear();
         traveledDistances.clear();
         for (int i = 0; i < count; i++) {
@@ -63,9 +83,10 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
         super.addAdditionalSaveData(tag);
         var distances = new net.minecraft.nbt.ListTag();
         for (var fragment : getSubProjectiles()) distances.add(net.minecraft.nbt.DoubleTag.valueOf(
-            traveledDistances.getOrDefault(fragment, new net.minecraft.world.phys.Vec3(
+            traveledDistances.getOrDefault(fragment, new Vec3(
                 fragment.displacement()[0], fragment.displacement()[1], fragment.displacement()[2]).length())));
         tag.put("AirburstTravelDistances", distances);
+        tag.putString("AirburstCaliber", caliber.name());
         tag.putInt("AirburstInitialCount", getInitialFragmentCount());
         tag.putDouble("AirburstMaximumDistance", maximumTravelDistance);
         tag.putBoolean("AirburstSpawnTickPassed", spawnTickPassed);
@@ -78,12 +99,19 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
         spawnTickPassed = tag.getBoolean("AirburstSpawnTickPassed");
         if (tag.contains("AirburstMaximumDistance", net.minecraft.nbt.Tag.TAG_DOUBLE))
             setMaximumTravelDistance(tag.getDouble("AirburstMaximumDistance"));
+        // Bursts saved before 1.2.0.84 only carried a range, and small rockets used CBC's own burst.
+        caliber = switch (tag.getString("AirburstCaliber")) {
+            case "SMALL" -> FlakCaliber.SMALL;
+            case "MEDIUM" -> FlakCaliber.MEDIUM;
+            case "LARGE" -> FlakCaliber.LARGE;
+            default -> maximumTravelDistance <= 10 ? FlakCaliber.MEDIUM : FlakCaliber.LARGE;
+        };
         var distances = tag.getList("AirburstTravelDistances", net.minecraft.nbt.Tag.TAG_DOUBLE);
         for (int i = 0; i < Math.min(distances.size(), getSubProjectileCount()); i++)
             traveledDistances.put(getSubProjectiles().get(i), distances.getDouble(i));
     }
 
-    @Override public void updateClientData(int updatedAge, java.util.List<rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst.SubProjectile> fragments) {
+    @Override public void updateClientData(int updatedAge, java.util.List<SubProjectile> fragments) {
         traveledDistances.clear();
         super.updateClientData(updatedAge, fragments);
     }
@@ -95,16 +123,16 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
 
     /** Clip the actual swept segment to the remaining path budget before asking CBC for hits. */
     @Override protected net.minecraft.world.phys.HitResult clipAndDamage(
-            rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst.SubProjectile fragment) {
+            SubProjectile fragment) {
         double[] velocity = fragment.velocity(), displacement = fragment.displacement();
-        if (level().isClientSide()) visualSegmentStart = position().add(displacement[0], displacement[1], displacement[2]);
+
         double traveled = traveledDistances.getOrDefault(fragment,
-            new net.minecraft.world.phys.Vec3(displacement[0], displacement[1], displacement[2]).length());
+            new Vec3(displacement[0], displacement[1], displacement[2]).length());
         double remainingTime = 1;
         // Safety bound on collision work, not a limit on penetrable layers over the fragment's life.
         for (int contact = 0; contact < MAX_CONTACTS_PER_TICK; contact++) {
             var start = position().add(displacement[0], displacement[1], displacement[2]);
-            var fullVelocity = new net.minecraft.world.phys.Vec3(velocity[0], velocity[1], velocity[2]);
+            var fullVelocity = new Vec3(velocity[0], velocity[1], velocity[2]);
             double speed = fullVelocity.length();
             if (speed < minimumSpeed() || traveled >= maximumDistance() - 1e-7) return terminate(fragment, start);
             double time = Math.min(remainingTime, (maximumDistance() - traveled) / speed);
@@ -118,7 +146,14 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
             net.minecraft.world.phys.HitResult hit;
             try { hit = super.clipAndDamage(fragment); }
             finally { velocity[0] = fullVelocity.x; velocity[1] = fullVelocity.y; velocity[2] = fullVelocity.z; }
-            double segment = start.distanceTo(hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? end : hit.getLocation());
+            Vec3 endpoint = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? end : hit.getLocation();
+            double segment = start.distanceTo(endpoint);
+            if (level().isClientSide() && segment > 1e-4) {
+                // Sample across all bands, even as RPL removes finished fragments during this loop.
+                int index = visualIndex++;
+                boolean visible = (index + 1) * visualLimit / visualCount > index * visualLimit / visualCount;
+                com.cbcatfix.client.FlakBurstEffects.segment(this, start, endpoint, visible);
+            }
             traveled += segment;
             traveledDistances.put(fragment, traveled);
             if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) {
@@ -135,7 +170,7 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
             var ballistics = getProperties().ballistics();
             double toughness = armor.toughness(level(), state, pos, true);
             double hardnessPenalty = Math.max(0, armor.hardness(level(), state, pos, true) - ballistics.penetration());
-            double incidence = Math.max(0.05, -fullVelocity.normalize().dot(net.minecraft.world.phys.Vec3.atLowerCornerOf(blockHit.getDirection().getNormal())));
+            double incidence = Math.max(0.05, -fullVelocity.normalize().dot(Vec3.atLowerCornerOf(blockHit.getDirection().getNormal())));
             double energy = ballistics.durabilityMass() * speed;
             // CBC big-cannon durability loss expressed in momentum units, with the approved cover multiplier.
             double cost = BLOCK_ENERGY_COST_SCALE * (1 + hardnessPenalty) * toughness / incidence
@@ -160,8 +195,8 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
 
     /** RPL removes non-MISS fragments. Mark this synthetic stop to suppress damage and fake impacts. */
     private net.minecraft.world.phys.BlockHitResult terminate(
-            rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst.SubProjectile fragment,
-            net.minecraft.world.phys.Vec3 point) {
+            SubProjectile fragment,
+            Vec3 point) {
         processedImpact = fragment;
         traveledDistances.remove(fragment);
         return new net.minecraft.world.phys.BlockHitResult(point, net.minecraft.core.Direction.UP,
@@ -169,44 +204,40 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
     }
 
     @Override protected void onSubProjectileHitEntity(net.minecraft.world.phys.EntityHitResult hit,
-            rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst.SubProjectile fragment) {
+            SubProjectile fragment) {
+        double falloff = distanceFactor(fragment);
         traveledDistances.remove(fragment);
         if (level().isClientSide()) return;
         var v = fragment.velocity();
-        double energy = getProperties().ballistics().durabilityMass() * new net.minecraft.world.phys.Vec3(v[0], v[1], v[2]).length();
+        double energy = getProperties().ballistics().durabilityMass() * new Vec3(v[0], v[1], v[2]).length();
         double fraction = Math.clamp(energy / Math.max(1e-9, initialEnergy()), 0, 1);
         var properties = getProperties().damage();
         var target = hit.getEntity();
         if (properties.ignoresInvulnerability()) target.invulnerableTime = 0;
-        target.hurt(getDamageSource(), (float) (properties.entityDamage() * fraction));
+        // The bundled datapack has a base value of 10. Other packs scale all three calibers proportionally.
+        double damage = caliber.damage() * (properties.entityDamage() / 10.0) * fraction * falloff;
+        if (damage > 0) target.hurt(getDamageSource(), (float) damage);
         if (!properties.rendersInvulnerable()) target.invulnerableTime = 0;
     }
 
-    private rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst.SubProjectile processedImpact;
+    private SubProjectile processedImpact;
 
     @Override protected void onSubProjectileHit(net.minecraft.world.phys.HitResult hit,
-            rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst.SubProjectile fragment) {
-        if (level().isClientSide() && visualSegmentStart != null) {
-            var end = hit.getLocation().subtract(position());
-            var segment = hit.getLocation().subtract(visualSegmentStart);
-            if (segment.lengthSqr() > 1e-8) completedVisualSegments.add(
-                new rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst.SubProjectile(
-                    new double[]{end.x, end.y, end.z}, new double[]{segment.x, segment.y, segment.z}));
-        }
+            SubProjectile fragment) {
         if (processedImpact == fragment) { processedImpact = null; return; }
         super.onSubProjectileHit(hit, fragment);
     }
 
     @Override protected void onSubProjectileHitBlock(net.minecraft.world.phys.BlockHitResult hit,
-            rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst.SubProjectile fragment) {
-        if (processedImpact==fragment) { processedImpact=null; return; }
-        traveledDistances.remove(fragment);
+            SubProjectile fragment) {
+        if (processedImpact == fragment) { processedImpact = null; return; }
         applyBlockImpact(hit, fragment);
+        traveledDistances.remove(fragment);
     }
 
     /** CBC armor and partial block damage; uncapped momentum only on penetrable materials. */
     private void applyBlockImpact(net.minecraft.world.phys.BlockHitResult hit,
-            rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst.SubProjectile fragment) {
+            SubProjectile fragment) {
         if (!(level() instanceof net.minecraft.server.level.ServerLevel server)) return;
         var pos = hit.getBlockPos();
         var state = level().getBlockState(pos);
@@ -215,7 +246,7 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
         double hardness = armor.hardness(level(), state, pos, true);
         double toughness = armor.toughness(level(), state, pos, true);
         var v = fragment.velocity();
-        double momentum = ballistics.durabilityMass() * new net.minecraft.world.phys.Vec3(v[0], v[1], v[2]).length();
+        double momentum = ballistics.durabilityMass() * new Vec3(v[0], v[1], v[2]).length();
         double penalty = Math.max(hardness - ballistics.penetration(), 0);
         double damage = momentum * (penalty <= 0.01 ? 1 :
             ballistics.toughness() < 0.01 ? 0 : Math.max(0.25, 1 - penalty / ballistics.toughness()));
@@ -225,9 +256,10 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
         if (state.getDestroySpeed(level(), pos) != -1 && canDestroyBlock(state)
                 && rbasamoyai.createbigcannons.munitions.ProjectileDamageHooks.canDamageTerrain(level(), pos)) {
             rbasamoyai.createbigcannons.CreateBigCannons.BLOCK_DAMAGE.damageBlock(pos.immutable(),
-                (float) (damage * BLOCK_DAMAGE_SCALE), state, level(), rbasamoyai.createbigcannons.base.PartialBlockDamageManager::voidBlock);
+                (float) (damage * BLOCK_DAMAGE_SCALE * distanceFactor(fragment)), state, level(), rbasamoyai.createbigcannons.base.PartialBlockDamageManager::voidBlock);
         }
-        // One native CBC impact event for this real collision, using the pre-destruction material.
+        // Apply all damage, but coalesce visual packets hitting the same block in one tick.
+        if (impactBlocks.size() >= 32 || !impactBlocks.add(pos.asLong())) return;
         var point = hit.getLocation();
         var packet = new rbasamoyai.createbigcannons.network.ClientboundPlayBlockHitEffectPacket(
             state, getType(), false, false, point.x, point.y, point.z,
@@ -247,15 +279,10 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
         return level().isClientSide() ? Integer.MAX_VALUE : super.getLifetime();
     }
 
-    private final java.util.List<rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst.SubProjectile> completedVisualSegments = new java.util.ArrayList<>();
-    private net.minecraft.world.phys.Vec3 visualSegmentStart;
     private boolean spawnTickPassed;
 
-    public java.util.List<rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst.SubProjectile> getCompletedVisualSegments() {
-        return completedVisualSegments;
-    }
-
     private int clientEffectAge;
+    private int visualIndex, visualLimit, visualCount;
     private boolean fragmentStateChanged;
     private int initialFragmentCount;
 
@@ -268,8 +295,12 @@ public final class FlakFragmentBurst extends FlakBurst implements net.neoforged.
         if (initialFragmentCount == 0) initialFragmentCount = getSubProjectileCount();
         // Let entity tracking send the initial fragments before a sub-tick range can consume them.
         if (!level().isClientSide() && !spawnTickPassed) { spawnTickPassed = true; return; }
-        completedVisualSegments.clear();
-        if (level().isClientSide()) com.cbcatfix.client.FlakBurstEffects.tick(this, clientEffectAge++);
+        impactBlocks.clear();
+        if (level().isClientSide()) {
+            visualIndex = 0;
+            visualCount = Math.max(1, getSubProjectileCount());
+            visualLimit = com.cbcatfix.client.FlakBurstEffects.tick(this, clientEffectAge++);
+        }
         int previousCount = getSubProjectileCount();
         fragmentStateChanged = false;
         super.tick();

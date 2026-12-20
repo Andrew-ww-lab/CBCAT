@@ -1,1 +1,6 @@
-{"parent":"cbc_at:item/heavy_autocannon_empty_cartridge"}
+{
+  "parent": "cbc_at:item/heavy_autocannon_empty_cartridge",
+  "textures": {
+    "particle": "#0"
+  }
+}

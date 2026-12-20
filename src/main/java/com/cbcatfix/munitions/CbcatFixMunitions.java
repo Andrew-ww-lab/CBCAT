@@ -5,6 +5,8 @@ import com.cbcatfix.rocket.RocketRackBlock;
 import com.cbcatfix.rocket.RocketRackBlockEntity;
 import com.cbcatfix.rocket.RocketRackSectionItem;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
@@ -30,6 +32,9 @@ public class CbcatFixMunitions {
     public static final DeferredHolder<Item, com.cbcatfix.rocket.RocketControlModule> ROCKET_CONTROL_MODULE =
         ITEMS.register("rocket_control_module", com.cbcatfix.rocket.RocketControlModule::new);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, com.cbcatfix.CbcatFix.MOD_ID);
+    private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, com.cbcatfix.CbcatFix.MOD_ID);
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FLAK_PARTICLE =
+        PARTICLES.register("flak", () -> new SimpleParticleType(false));
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, com.cbcatfix.CbcatFix.MOD_ID);
     public static final DeferredHolder<EntityType<?>, EntityType<FlakFragmentBurst>> FLAK_FRAGMENT_BURST = ENTITY_TYPES.register("flak_fragment_burst",
         () -> EntityType.Builder.<FlakFragmentBurst>of(FlakFragmentBurst::new, MobCategory.MISC).sized(0.2f, 0.2f).fireImmune().clientTrackingRange(16).updateInterval(1).build("flak_fragment_burst"));
@@ -233,6 +238,7 @@ public class CbcatFixMunitions {
     );
 
     public static void register(IEventBus modEventBus) {
+        PARTICLES.register(modEventBus);
         // Native registry aliases preserve old stacks, placed blocks and in-flight entities.
         var oldHesh = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.cbcatfix.CbcatFix.MOD_ID, "hesh_shell");
         var replacement = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.cbcatfix.CbcatFix.MOD_ID, "heavy_he_shell");

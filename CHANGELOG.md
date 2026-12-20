@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.2.0.85
+
+Update the client and server together. Keep the existing mod ID `cbcatfix` and replace the older JAR.
+
+### Fixed
+
+- Large cluster rockets now release 8, 16 or 24 submunitions with one, two or three charges. HE, HEF, FLAK and Smoke retain each individual fuze in crafting order, including after a world reload. A single cluster shell still holds eight.
+- The partially filled heavy autocannon cartridge now uses its casing texture for particles.
+- With Armored Constructs and JEI installed, JEI skips the empty spacers in Arcon’s creative tab. The tab keeps its layout.
+- Updated Ponder and JEI descriptions in English and Ukrainian to explain the three charge counts.
+
+## 1.2.0.84
+
+### FLAK
+
+- Small, medium and large FLAK rockets release 32, 80 and 200 fragments per charge. Heavy autocannon rounds and their cluster variants use the medium profile. Large cannon shells use the large profile. The standard CBC light autocannon round keeps its original behavior.
+- About 60% of fragments travel forward, 30% spread to the sides and 10% travel backward. Each fragment travels up to 7, 14 or 26 blocks and deals up to 3, 5 or 7 health points, depending on caliber. Distance and cover reduce damage. Armor and normal damage cooldowns apply.
+- Opening blasts have less effect on terrain. Existing CBC fuzes still determine when the burst opens.
+- Added caliber-specific flashes, smoke, short trails, flyby sounds and material effects. Client particle limits leave server damage unchanged.
+- The previous standard FLAK preset upgrades automatically. Servers that customized any of the eight changed values keep that group of settings.
+
+## 1.2.0.83
+
+- On chunk load, restore saved ground rockets when a matching segment identifies the original orientation. Repair missing body sections and clear orphaned pieces.
+
+## 1.2.0.82
+
+- Updated the ART logo in the mod, resource pack, README and recipe editor.
+
+## Changes from 1.2.0.50 through 1.2.0.81
+
+- Added redstone rocket racks for floors, walls and ceilings. Small, medium and large racks hold 5, 3 and 2 rockets. Matching parallel racks take turns firing one rocket per pulse.
+- Added nearest-slot loading, placement previews and contextual fin folding. Rockets accelerate along the full rack before steering begins.
+- Mechanical Arms can transfer rockets from ground piles. Fuzes and control modules can be fitted on a pile, rack or launcher.
+- Added onboard node graphs, radio commands and per-rocket telemetry for Create: Radiologistics. Each rocket runs its own program.
+- Updated radar aiming to account for acceleration and fuel. The onboard control module continues to guide the rocket independently.
+- Rocket mass and body size affect drag. All sizes use the same gravity.
+
 ## 1.2.0.49
 
 ### Added

@@ -1,65 +1,47 @@
 package com.cbcatfix.client;
 
-import com.cbcatfix.munitions.FlakFragmentBurst;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
-import org.joml.Matrix4f;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
-import rbasamoyai.createbigcannons.munitions.big_cannon.shrapnel.ShrapnelBurstRenderer;
-import rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst.SubProjectile;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.world.phys.Vec3;
 
-/** Full-bright streaks using CBC's existing tracer color texture. */
-public final class FlakFragmentRenderer extends ShrapnelBurstRenderer<FlakFragmentBurst> {
-    private static final RenderType TRACER = RenderType.entityCutoutNoCull(
-        ResourceLocation.parse("createbigcannons:textures/entity/color.png"));
+/** Camera-facing hot tracer with a thin fading tail along a validated segment. */
+final class FlakFragmentRenderer {
+    private FlakFragmentRenderer() {}
 
-    public FlakFragmentRenderer(EntityRendererProvider.Context context) { super(context); }
-
-    @Override public void render(FlakFragmentBurst burst, float yaw, float partialTick,
-            PoseStack poseStack, MultiBufferSource buffers, int light) {
-        // RPL normally extrapolates a full velocity segment. That can draw through cover
-        // or beyond the range cap before the next collision tick; render validated positions.
-        super.render(burst, yaw, 0, poseStack, buffers, light);
-        // Show the last actually traversed segment for one client tick, even for 5/10-block bursts.
-        // This is cosmetic only and never extends past the collision or range endpoint.
-        for (var segment : burst.getCompletedVisualSegments()) {
-            var end = segment.displacement();
-            poseStack.pushPose();poseStack.translate(end[0], end[1], end[2]);
-            renderSubProjectile(segment, 0, poseStack, buffers, light);
-            poseStack.popPose();
+    static void draw(VertexConsumer buffer, Camera camera, Vec3 start, Vec3 path, float time, boolean smoke, TextureAtlasSprite sprite) {
+        Vec3 base = start.subtract(camera.getPosition());
+        float t = Math.min(time / 4, 1);
+        Vec3 head = base.add(path.scale(Math.min(1, .16 + t * 1.12)));
+        Vec3 tail = base.add(path.scale(Math.max(0, t * 1.4 - .4)));
+        Vec3 normal = path.cross(base).normalize();
+        if (smoke) {
+            // Let the short-lived vapour linger behind the hot tip along the same clipped path.
+            Vec3 width = normal.scale(.07 + time * .025);
+            int opacity = (int) (100 * (1 - time / 8));
+            smokeVertex(buffer, base.subtract(width), sprite.getU0(), sprite.getV0(), opacity);
+            smokeVertex(buffer, head.subtract(width), sprite.getU1(), sprite.getV0(), opacity);
+            smokeVertex(buffer, head.add(width), sprite.getU1(), sprite.getV1(), opacity);
+            smokeVertex(buffer, base.add(width), sprite.getU0(), sprite.getV1(), opacity);
         }
+        if (t >= 1) return;
+        Vec3 edge = normal.scale(.032 + .0011 * head.length());
+        Vec3 tailEdge = edge.scale(.32);
+        int alpha = (int) (255 * (1 - t * t));
+        vertex(buffer, tail.subtract(tailEdge), sprite.getU(.33f), sprite.getV(.48f), 125, 38, alpha / 6);
+        vertex(buffer, head.subtract(edge), sprite.getU(.6f), sprite.getV(.48f), 244, 180, alpha);
+        vertex(buffer, head.add(edge), sprite.getU(.6f), sprite.getV(.52f), 244, 180, alpha);
+        vertex(buffer, tail.add(tailEdge), sprite.getU(.33f), sprite.getV(.52f), 125, 38, alpha / 6);
     }
 
-    @Override protected void renderSubProjectile(SubProjectile fragment, float partialTick,
-            PoseStack poseStack, MultiBufferSource buffers, int light) {
-        double[] v = fragment.velocity();
-        Vector3f direction = new Vector3f((float)v[0], (float)v[1], (float)v[2]);
-        float speed = direction.length();
-        if (speed < 0.001f) return;
-        double[] d = fragment.displacement();
-        float traveled = (float) Math.sqrt(d[0]*d[0] + d[1]*d[1] + d[2]*d[2]);
-        float length = Math.min(Math.min(speed * 0.28f, 5), traveled);
-        if (length < 0.001f) return;
-        poseStack.pushPose();
-        poseStack.mulPose(new Quaternionf().rotationTo(new Vector3f(0,0,1), direction.normalize()));
-        var pose = poseStack.last().pose();
-        var buffer = buffers.getBuffer(TRACER);
-        float w = 0.045f;
-        vertex(buffer,pose,-w,0,-length);vertex(buffer,pose,w,0,-length);
-        vertex(buffer,pose,w,0,0);vertex(buffer,pose,-w,0,0);
-        vertex(buffer,pose,0,-w,-length);vertex(buffer,pose,0,w,-length);
-        vertex(buffer,pose,0,w,0);vertex(buffer,pose,0,-w,0);
-        poseStack.popPose();
+    private static void smokeVertex(VertexConsumer buffer, Vec3 point, float u, float v, int alpha) {
+        buffer.addVertex((float) point.x, (float) point.y, (float) point.z).setUv(u, v)
+            .setColor(196, 199, 205, alpha).setLight(LightTexture.FULL_BRIGHT);
     }
 
-    private static void vertex(VertexConsumer buffer, Matrix4f pose, float x, float y, float z) {
-        buffer.addVertex(pose,x,y,z).setColor(255,220,150,255).setUv(0,0)
-            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(0,1,0);
+    private static void vertex(VertexConsumer buffer, Vec3 point, float u, float v, int green, int blue, int alpha) {
+        buffer.addVertex((float) point.x, (float) point.y, (float) point.z).setUv(u, v)
+            .setColor(255, green, blue, alpha).setLight(LightTexture.FULL_BRIGHT);
     }
 }

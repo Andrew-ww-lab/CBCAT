@@ -16,7 +16,7 @@ public final class RocketPayloadScenes {
         scene.idle(110);
         scene.overlay().showControls(util.vector().centerOf(2, 1, 2), net.createmod.catnip.math.Pointing.DOWN, 80)
             .withItem(com.cbcatfix.munitions.CbcatFixMunitions.BIG_CLUSTER_ROCKET_ITEM.get().getDefaultInstance());
-        scene.overlay().showText(100).attachKeyFrame().text("Cluster rockets preserve the chosen cluster payload and its submunition fuzes. One payload releases 8 parts; two matching payloads release 16.")
+        scene.overlay().showText(100).attachKeyFrame().text("Cluster rockets release 8, 16 or 24 submunitions with one, two or three matching charges. Each submunition keeps its fuze.")
             .pointAt(util.vector().centerOf(2, 1, 2));
         scene.idle(110);
         scene.overlay().showControls(util.vector().centerOf(2, 1, 2), net.createmod.catnip.math.Pointing.DOWN, 80)

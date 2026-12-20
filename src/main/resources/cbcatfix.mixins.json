@@ -94,6 +94,7 @@
     "MediumRocketPodBreechInstanceMixin",
     "MediumRocketPodBreechRendererMixin",
     "CBCATJEIMixin",
+    "ArconJeiTabMixin",
     "MunitionItemTooltipMixin",
     "RocketItemTooltipMixin",
     "FuzedRocketDetailsMixin",

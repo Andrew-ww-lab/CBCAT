@@ -1,8 +1,8 @@
 {
   "entity_damage": 10,
   "durability_mass": 1.25,
-  "renders_invulnerable": false,
-  "ignores_invulnerability": true,
+  "renders_invulnerable": true,
+  "ignores_invulnerability": false,
   "ignores_entity_armor": false,
   "gravity": -0.025,
   "drag": 0.005,

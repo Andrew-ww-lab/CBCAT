@@ -46,6 +46,10 @@ apply from: 'gradle/rocket-models.gradle'
 tasks.named('processResources') {
     dependsOn('generateRocketStackModels')
     dependsOn('generateLauncherModel')
+    // Minecraft looks for pack.png at the root of the resource pack.
+    from('src/main/resources/art-logo.png') {
+        rename { 'pack.png' }
+    }
     inputs.property('mod_name', providers.gradleProperty('mod_name'))
     inputs.property('mod_version', project.version)
     inputs.property('mod_authors', providers.gradleProperty('mod_authors'))

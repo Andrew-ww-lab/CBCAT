@@ -10,12 +10,14 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 /** Gate optional targets before Mixin resolves their classes, as CBC does for its integrations. */
 public final class CbcatFixMixinPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target, String mixin) {
-        String dependency = switch (mixin.substring(mixin.lastIndexOf('.') + 1)) {
+        String name = mixin.substring(mixin.lastIndexOf('.') + 1);
+        if (name.equals("ArconJeiTabMixin") && LoadingModList.get().getModFileById("arcon") == null) return false;
+        String dependency = switch (name) {
             case "RadioNodeFactoryMixin", "RadioNodeEditorMixin" -> "radiologistics";
             case "SableLauncherTransferMixin" -> "sable";
             case "GuidedFuzeItemMixin", "RadarLauncherTimingMixin" -> "create_radar";
             case "SimulatedPodAttachmentMixin" -> "simulated";
-            case "CBCATJEIMixin" -> "jei";
+            case "ArconJeiTabMixin", "CBCATJEIMixin" -> "jei";
             default -> null;
         };
         return dependency == null || LoadingModList.get().getModFileById(dependency) != null;

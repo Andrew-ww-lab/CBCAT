@@ -27,6 +27,12 @@ public class ClientSetup {
     }
 
     @SubscribeEvent
+    public static void registerFlakParticles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(FLAK_PARTICLE.get(), sprites ->
+            (type, level, x, y, z, dx, dy, dz) -> new FlakParticle(level, x, y, z, sprites));
+    }
+
+    @SubscribeEvent
     public static void registerProjectileRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(com.dsvv.cbcat.registry.EntityRegister.AP_ROCKET.get(), com.cbcatfix.client.UnifiedRocketRenderer::new);
         event.registerEntityRenderer(com.dsvv.cbcat.registry.EntityRegister.FLAK_ROCKET.get(), com.cbcatfix.client.UnifiedRocketRenderer::new);
@@ -36,7 +42,7 @@ public class ClientSetup {
         event.registerEntityRenderer(com.dsvv.cbcat.registry.EntityRegister.MEDIUM_HE_ROCKET.get(), com.cbcatfix.client.UnifiedRocketRenderer::new);
         event.registerEntityRenderer(com.dsvv.cbcat.registry.EntityRegister.MEDIUM_HEF_ROCKET.get(), com.cbcatfix.client.UnifiedRocketRenderer::new);
         event.registerEntityRenderer(com.dsvv.cbcat.registry.EntityRegister.MEDIUM_HEAT_ROCKET.get(), com.cbcatfix.client.UnifiedRocketRenderer::new);
-        event.registerEntityRenderer(FLAK_FRAGMENT_BURST.get(), FlakFragmentRenderer::new);
+        event.registerEntityRenderer(FLAK_FRAGMENT_BURST.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(HEAVY_FLAK_PROJECTILE.get(), com.dsvv.cbcat.cannon.heavy_autocannon.munitions.HeavyAutocannonProjectileRenderer::new);
         event.registerEntityRenderer(MEDIUM_FLAK_ROCKET_PROJECTILE.get(), UnifiedRocketRenderer::new);
         event.registerEntityRenderer(FLAK_SHELL_PROJECTILE.get(), BigCannonProjectileRenderer::new);

@@ -1,5 +1,7 @@
 # Create Big Cannons: Advanced Rocket Technologies
 
+<img align="right" src="src/main/resources/art-logo.png" alt="ART" width="88" height="88">
+
 Build a rocket workshop with Create. Assemble rockets in Mechanical Crafters, stack them beside the line, and let a Mechanical Arm load individual tubes in a rocket pod. Advanced Rocket Technologies is an add-on for **Create Big Cannons: Advanced Technologies (CBCAT)** on **Minecraft 1.21.1 / NeoForge**.
 
 ![Small, medium and large rocket pods on the workshop floor](docs/gallery/rocket-pods.png)
@@ -44,7 +46,7 @@ Touching parallel racks of the same size facing the same direction share one red
 
 ## Ammunition
 
-Smoke rockets lay down cover. Flak is available for all three rocket sizes and for the heavy autocannon. Large cluster rockets take one of four prepared cluster shells. The rocket's inventory name shows which shell you used, and the individual fuze settings stay with the payload.
+Smoke rockets lay down cover. Flak is available for all three rocket sizes and for the heavy autocannon. Large cluster rockets accept one to three matching HE, HEF, FLAK or Smoke cluster shells. Each adds eight submunitions, for a total of **8, 16 or 24**. Each submunition keeps its own fuze settings. The rocket's inventory name shows the payload type.
 
 ![Four cluster shell variants displayed on copper plinths](docs/gallery/cluster-shells.png)
 

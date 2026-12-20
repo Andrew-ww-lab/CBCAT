@@ -20,7 +20,7 @@ final class FlakCoverChecks {
         // Fixture preparation only: make a 96-block corridor available before firing.
         // Production fragment code never requests a chunk or a force-load ticket.
         for (int x=0;x<=96;x+=16) level.getChunkAt(BlockPos.containing(origin.add(x,0,0)));
-        for (double range : new double[]{5, 10, 20}) {
+        for (double range : new double[]{7, 14, 26}) {
             require(fire(level, origin.add(0, 30, 0), null, 0, range - 1, range) > 0,
                 "target inside caliber range " + range);
             require(fire(level, origin.add(0, 32, 0), null, 0, range + 1, range) == 0,
@@ -34,15 +34,16 @@ final class FlakCoverChecks {
         float armor = fire(level, origin.add(0, 18, 0), Blocks.IRON_BLOCK, 1, 8);
         float inside = fire(level, origin.add(0, 26, 0), null, 0, 18);
         float beyond = fire(level, origin.add(0, 20, 0), null, 0, 22);
-        require(open > 9.9f, "open air retains initial damage");
+        System.out.println("AIRBURST_COVER open="+open+" glass="+glass+" glass3="+layers+" stone="+stone+" crackedStone="+crackedStone+" armor="+armor+" beyond="+beyond);
+        require(open > 0 && open < 7 && inside < open, "distance reduces fragment damage");
         require(glass > 0 && glass < open, "glass absorbs energy before target");
         require(layers < glass, "successive glass layers absorb more energy");
         require(stone == 0, "intact moderate cover stops first fragment");
-        require(crackedStone > 0 && crackedStone < open * .3, "penetrated moderate cover consumes most energy");
+        // Breaking the last crack still pays the full CBC resistance of the block.
+        require(crackedStone == 0, "stone absorbs a fragment even on the final crack");
         require(armor == 0, "strong armor stops fragments");
         require(inside > 0, "target just inside 20 blocks receives damage");
         require(beyond == 0, "target beyond 20 blocks takes no damage");
-        System.out.println("AIRBURST_COVER open="+open+" glass="+glass+" glass3="+layers+" stone="+stone+" crackedStone="+crackedStone+" armor="+armor+" beyond="+beyond);
         // A curved path must consume its length, not just radial displacement.
         var burst = CbcatFixMunitions.FLAK_FRAGMENT_BURST.get().create(level);
         burst.setPos(origin.add(0, 22, 0)); burst.addSubProjectile(0, 0, 0, 18, 0, 0);
@@ -58,7 +59,7 @@ final class FlakCoverChecks {
         }
         require(burst.getSubProjectileCount()==0, "actual curved travel terminates despite small radial distance");
         burst.discard();
-        var farBlock = BlockPos.containing(origin.add(21, 28, 0));
+        var farBlock = BlockPos.containing(origin.add(27, 28, 0));
         var previousBlock = level.getBlockState(farBlock);
         try {
             level.setBlockAndUpdate(farBlock, Blocks.GLASS.defaultBlockState());

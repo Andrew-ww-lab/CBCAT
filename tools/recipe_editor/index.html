@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>Редактор рецептів · CBCAT Fix</title>
+  <link rel="icon" type="image/png" href="../../src/main/resources/art-logo.png">
   <link rel="stylesheet" href="editor.css">
   <script defer src="generated/catalog.js"></script>
   <script defer src="model.js"></script>
@@ -12,7 +13,10 @@
 </head>
 <body>
   <header class="top">
-    <div class="brand"><span class="brand-icon" aria-hidden="true"></span><div><h1>Редактор рецептів</h1><p>CBCAT Fix · Minecraft 1.21.1</p></div></div>
+    <div class="brand">
+      <img src="../../src/main/resources/art-logo.png" width="40" height="40" alt="">
+      <div><h1>Редактор рецептів</h1><p>CBCAT Fix · Minecraft 1.21.1</p></div>
+    </div>
     <div class="file-actions">
       <span id="save-status" role="status" class="save-status"></span>
       <button id="import" type="button">Імпорт JSON</button>

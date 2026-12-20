@@ -1,4 +1,16 @@
 {
+  "entity_damage": 27.0,
+  "renders_invulnerable": false,
+  "ignores_invulnerability": true,
+  "ignores_entity_armor": false,
+  "knockback": 1.825,
+  "gravity": -0.03,
+  "drag": 0.013,
+  "quadratic_drag": true,
+  "durability_mass": 1.6,
+  "penetration": 2.3,
+  "toughness": 0.8,
+  "deflection": 0.66,
   "added_recoil": 1,
   "can_squib": true
 }
